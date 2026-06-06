@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Parrett Investments — Independent Equity Research</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#080e1a;font-family:'DM Sans','Segoe UI',sans-serif;color:#e2e8f0;}
+button{font-family:inherit;cursor:pointer;}
+input{font-family:inherit;}
+input::placeholder{color:#334155;}
+select option{background:#111d33;color:#e2e8f0;}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#080e1a}
+::-webkit-scrollbar-thumb{background:#1a2d4a;border-radius:3px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes flashGreen{0%{background:rgba(34,197,94,0.15)}100%{background:transparent}}
+@keyframes flashRed{0%{background:rgba(239,68,68,0.15)}100%{background:transparent}}
+.flash-up{animation:flashGreen 0.5s ease}
+.flash-down{animation:flashRed 0.5s ease}
+.nav-btn:hover{color:#3b7de8 !important;background:#1e3a6e44 !important;}
+.sector-card:hover{border-color:#3b7de8 !important;transform:translateY(-1px);}
+.accordion-btn:hover{background:#151f36 !important;}
+.quick-btn:hover{border-color:#3b7de8 !important;color:#93c5fd !important;}
+.history-row:hover{border-color:#223559 !important;background:#0f1d30 !important;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef}=React;
+const C={bg:"#080e1a",surface:"#0d1526",elevated:"#111d33",border:"#1a2d4a",border2:"#223559",text:"#e2e8f0",muted:"#64748b",dim:"#334155",accent:"#3b7de8",accentLo:"#1e3a6e",green:"#22c55e",greenLo:"#052e12",red:"#ef4444",redLo:"#2c0606",gold:"#f59e0b"};
+
+const PORTFOLIO=[
+  {ticker:"NVDA",name:"NVIDIA Corp.",      sector:"Technology",      weight:12,entry:112, current:131, type:"core",color:"#3b7de8"},
+  {ticker:"AMZN",name:"Amazon.com",         sector:"Consumer Disc.",  weight:10,entry:198, current:224, type:"core",color:"#db2777"},
+  {ticker:"JPM", name:"JPMorgan Chase",      sector:"Financials",      weight:9, entry:205, current:218, type:"core",color:"#7c3aed"},
+  {ticker:"LLY", name:"Eli Lilly",           sector:"Healthcare",      weight:9, entry:780, current:842, type:"core",color:"#059669"},
+  {ticker:"META",name:"Meta Platforms",      sector:"Comm. Services",  weight:8, entry:512, current:588, type:"core",color:"#be123c"},
+  {ticker:"CCJ", name:"Cameco Corp.",        sector:"Energy",          weight:8, entry:44,  current:51,  type:"core",color:"#d97706"},
+  {ticker:"CAT", name:"Caterpillar",         sector:"Industrials",     weight:7, entry:345, current:371, type:"core",color:"#65a30d"},
+  {ticker:"NEE", name:"NextEra Energy",      sector:"Utilities",       weight:7, entry:68,  current:74,  type:"core",color:"#7e22ce"},
+  {ticker:"PLD", name:"Prologis",            sector:"Real Estate",     weight:7, entry:112, current:121, type:"core",color:"#0369a1"},
+  {ticker:"LIN", name:"Linde PLC",           sector:"Materials",       weight:6, entry:468, current:495, type:"core",color:"#c2410c"},
+  {ticker:"PG",  name:"Procter & Gamble",    sector:"Consumer Staples",weight:6, entry:162, current:168, type:"core",color:"#0891b2"},
+  {ticker:"IONQ",name:"IonQ Inc.",           sector:"Technology",      weight:4, entry:38,  current:52,  type:"moon",color:"#8b5cf6"},
+  {ticker:"OKLO",name:"Oklo Inc.",           sector:"Energy",          weight:3, entry:22,  current:31,  type:"moon",color:"#f59e0b"},
+  {ticker:"MNMD",name:"MindMed Inc.",        sector:"Healthcare",      weight:4, entry:8,   current:11,  type:"moon",color:"#ec4899"},
+];
+
+const RESEARCH=[
+  {ticker:"NVDA",name:"NVIDIA Corp.",     sector:"Technology & AI",       rating:"BUY",     target:"$185",  date:"May 12, 2026",conviction:5,tag:"Core",
+   summary:"AI infrastructure kingpin. Blackwell architecture drives new inference markets as hyperscaler capex accelerates.",
+   thesis:"NVIDIA's CUDA ecosystem and Blackwell GPU architecture create a near-unassailable moat in AI training and inference. Hyperscaler capex commitments suggest sustained demand for 3-5 years.",
+   bull:"Continued AI infrastructure buildout; sovereign AI deployments expand TAM dramatically beyond current estimates.",
+   bear:"CUDA ecosystem disruption; export controls tighten further limiting international revenue.",
+   catalysts:"Blackwell shipment volumes, data center revenue guidance, China export policy developments."},
+  {ticker:"IONQ",name:"IonQ Inc.",        sector:"Technology & AI",       rating:"SPEC BUY",target:"Open",  date:"May 12, 2026",conviction:3,tag:"Moonshot",
+   summary:"Pure-play quantum computing. 755% YoY Q1 revenue growth. First public quantum company to exceed $100M annual revenue.",
+   thesis:"IonQ's trapped-ion technology holds the world record for quantum accuracy, commercializing through AWS, Azure, and Google Cloud.",
+   bull:"Quantum achieves commercial viability ahead of schedule. Market cap could rise 6x to $97B+.",
+   bear:"Technology timeline extends. Pre-revenue structure vulnerable to risk-off. 60-80% drawdown risk.",
+   catalysts:"SkyWater acquisition closing, Q2 earnings, first major enterprise deployment at scale."},
+  {ticker:"CCJ", name:"Cameco Corp.",     sector:"Energy",                rating:"BUY",     target:"$72",   date:"May 12, 2026",conviction:5,tag:"Core",
+   summary:"World's 2nd largest uranium producer. 88% EPS growth. $1.9B India contract. Nuclear renaissance driven by AI data center power demand.",
+   thesis:"75+ nuclear reactors under construction globally. Uranium demand expected to outstrip supply by 2030.",
+   bull:"Nuclear adoption accelerates globally; AI data centers sign long-term nuclear power deals; uranium spot price surges.",
+   bear:"Political headwinds slow new reactor approvals; Kazakh production floods the uranium market.",
+   catalysts:"Uranium spot price, new utility contract announcements, global reactor approval timelines."},
+  {ticker:"OKLO",name:"Oklo Inc.",        sector:"Energy",                rating:"SPEC BUY",target:"Open",  date:"May 12, 2026",conviction:3,tag:"Moonshot",
+   summary:"Sam Altman-backed micro nuclear reactor company. Meta and NVIDIA partnerships. White House space nuclear mandate.",
+   thesis:"Oklo sits at the intersection of AI power demand, federal nuclear policy support, and compact reactor technology.",
+   bull:"SMRs become the preferred AI data center power solution; Oklo captures meaningful market share.",
+   bear:"Pre-revenue with no commercial reactor until 2030. Near-zero risk is real.",
+   catalysts:"NRC approval milestones, Meta prepayment advancement, 2026 site prep commencement."},
+  {ticker:"LLY", name:"Eli Lilly & Co.", sector:"Healthcare",             rating:"BUY",     target:"$1,100",date:"May 12, 2026",conviction:5,tag:"Core",
+   summary:"GLP-1 obesity drug leader. $15B to $150B market expansion. Oral GLP-1 in Phase 3. 54% YoY revenue growth.",
+   thesis:"Lilly leads the most significant pharmaceutical opportunity in 20 years. Mounjaro and Zepbound dominate while orforglipron opens a second wave.",
+   bull:"Oral GLP-1 approval creates a mass-market format; international expansion accelerates; oncology pipeline delivers.",
+   bear:"Congressional drug pricing legislation; Novo Nordisk competition intensifies; clinical trial setback.",
+   catalysts:"Orforglipron Phase 3 readout, international regulatory approvals, Q2 earnings guidance."},
+  {ticker:"MNMD",name:"MindMed Inc.",     sector:"Healthcare",             rating:"SPEC BUY",target:"Open",  date:"May 12, 2026",conviction:3,tag:"Moonshot",
+   summary:"FDA Breakthrough Therapy designation for MM120. First new psychiatric drug class candidate in 20+ years.",
+   thesis:"MM120 targets generalized anxiety disorder and major depressive disorder with a mechanism unlike anything approved in decades.",
+   bull:"FDA approves MM120. Stock could 5-15x on approval. First new psychiatric drug class in 20 years.",
+   bear:"Phase 3 trial fails. Binary risk. Stock likely drops 70-90% in a single session.",
+   catalysts:"Voyage Phase 3 top-line data H1 2026, Emerge MDD mid-2026, Panorama H2 2026."},
+  {ticker:"JPM", name:"JPMorgan Chase",   sector:"Financials",            rating:"BUY",     target:"$245",  date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"World's largest bank by market cap. Best-in-class management. AI adoption leader among major financial institutions.",
+   thesis:"JPMorgan's scale, deposit base, and technology investment create compounding competitive advantages.",
+   bull:"Rate environment stabilizes; investment banking recovers strongly; AI efficiency gains flow through to margins.",
+   bear:"Credit cycle turns; loan losses spike; regulatory capital requirements increase further.",
+   catalysts:"Net interest margin trajectory, investment banking fee recovery, AI efficiency reporting."},
+  {ticker:"AMZN",name:"Amazon.com",       sector:"Consumer Discretionary",rating:"BUY",     target:"$240",  date:"May 12, 2026",conviction:5,tag:"Core",
+   summary:"AWS dominance plus AI integration plus advertising growth equals three compounding revenue engines.",
+   thesis:"Amazon is three businesses in one — the world's largest cloud provider, a dominant digital advertiser, and a retail platform finally optimizing for margin.",
+   bull:"AWS AI services accelerate cloud growth; advertising revenue surpasses $100B; retail margin expansion continues.",
+   bear:"Cloud competition from Azure and Google intensifies; consumer spending slowdown; antitrust action.",
+   catalysts:"AWS revenue growth rate, operating margin expansion, AI services adoption metrics."},
+  {ticker:"PG",  name:"Procter & Gamble",sector:"Consumer Staples",       rating:"HOLD",    target:"$175",  date:"May 12, 2026",conviction:3,tag:"Core",
+   summary:"Consumer staples anchor. 68 consecutive years of dividend increases. Defensive positioning for portfolio stability.",
+   thesis:"P&G's brand portfolio generates durable cash flows through economic cycles. Essential ballast position.",
+   bull:"Emerging market premiumization drives volume growth; pricing power sustains margins.",
+   bear:"Private label competition accelerates; consumer trading down in key categories.",
+   catalysts:"Organic volume growth, emerging market revenue, dividend growth rate."},
+  {ticker:"CAT", name:"Caterpillar Inc.", sector:"Industrials",           rating:"BUY",     target:"$390",  date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"Infrastructure supercycle beneficiary. AI data center construction, grid modernization, and nearshoring drive demand.",
+   thesis:"Caterpillar is a direct pick-and-shovels play on physical infrastructure buildout.",
+   bull:"Infrastructure spending accelerates globally; services revenue grows; mining equipment demand surges.",
+   bear:"Construction cycle turns; China demand deteriorates; dealer inventory destocking.",
+   catalysts:"North America construction data, services revenue growth, order backlog metrics."},
+  {ticker:"LIN", name:"Linde PLC",        sector:"Materials",             rating:"BUY",     target:"$520",  date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"Industrial gas leader. Hydrogen economy enabler. Semiconductor manufacturing supply chain essential.",
+   thesis:"Linde supplies industrial gases essential to chip manufacturing, healthcare, and clean energy.",
+   bull:"Hydrogen economy scales faster than expected; semiconductor capex drives demand; pricing power sustains margins.",
+   bear:"Economic slowdown reduces industrial output; hydrogen transition slower than projected.",
+   catalysts:"Electronics segment growth, clean energy project wins, backlog expansion."},
+  {ticker:"PLD", name:"Prologis Inc.",    sector:"Real Estate",           rating:"BUY",     target:"$130",  date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"AI data center and logistics REIT. World's largest industrial real estate company.",
+   thesis:"Prologis owns the logistics real estate that makes e-commerce and AI possible.",
+   bull:"AI data center land demand compresses cap rates; e-commerce penetration drives warehouse demand.",
+   bear:"Interest rate increases compress REIT valuations; supply enters key markets.",
+   catalysts:"Same-store rent growth, data center leasing announcements, occupancy rates."},
+  {ticker:"NEE", name:"NextEra Energy",   sector:"Utilities",             rating:"BUY",     target:"$80",   date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"America's largest utility and renewable energy producer. AI power demand creates a multi-decade growth tailwind.",
+   thesis:"NextEra's unmatched renewable energy portfolio positions it for AI data center power demand.",
+   bull:"AI data center power demand accelerates renewable builds; rate base growth sustains 10%+ EPS growth.",
+   bear:"Interest rate sensitivity; regulatory headwinds in key states; permitting delays.",
+   catalysts:"Power purchase agreement announcements, data center power deals, rate case outcomes."},
+  {ticker:"META",name:"Meta Platforms",   sector:"Communication Services",rating:"BUY",     target:"$620",  date:"May 12, 2026",conviction:4,tag:"Core",
+   summary:"AI-powered advertising machine. 3B+ daily users. Llama open-source ecosystem builds a moat.",
+   thesis:"Meta's AI integration into its advertising platform is driving revenue acceleration that the market continues to underappreciate.",
+   bull:"AI personalization drives advertising RPM higher; Threads monetization begins; Reality Labs achieves revenue.",
+   bear:"Regulatory break-up risk; advertising market cyclicality; younger demographic engagement decline.",
+   catalysts:"Advertising revenue per user, Llama model adoption metrics, Reality Labs headset sales."},
+];
+
+const MACRO=[
+  {date:"May 12, 2026",title:"AI Capex, Nuclear Power Demand & GLP-1 Pricing Pressure",body:"Three themes dominated markets this week. Hyperscaler AI infrastructure spending showed no signs of deceleration, with Microsoft and Google reaffirming elevated capex guidance — a direct tailwind for NVDA. In energy, the White House space nuclear mandate repriced OKLO and NNE as investors moved SMRs from speculative to strategically essential. Healthcare faced Congressional GLP-1 pricing noise, though the long-term expansion thesis for LLY remains fully intact.",tags:["Technology","Energy","Healthcare"]},
+  {date:"Apr 28, 2026",title:"IonQ Posts 755% Revenue Growth — Quantum's Credibility Moment",body:"IonQ's Q1 2026 results marked a watershed moment — 755% year-over-year revenue growth and raised full-year guidance of $260-270M. This is the first public quantum company generating nine-figure annual revenue. The result validates our speculative position and suggests the commercialization timeline is compressing faster than even bulls expected.",tags:["Technology","Quantum"]},
+  {date:"Apr 14, 2026",title:"White House Space Nuclear Mandate Reprices the SMR Sector",body:"NSTM-3 mandating nuclear reactors in space by 2028 sent OKLO, NNE, and SMR surging 4-10% in a session. This reframes SMRs from speculative plays to federally backed strategic infrastructure. Combined with OKLO's Meta and NVIDIA partnerships, the bull case materially strengthens.",tags:["Energy","Nuclear","Industrials"]},
+  {date:"Mar 30, 2026",title:"JPMorgan's AI Edge Is Widening — Financials Sector Outlook",body:"JPMorgan's investor day confirmed JPM as the AI-first bank while peers remain in early stages. Over 2,000 AI use cases deployed internally with measurable efficiency gains in trading, risk, and customer service. JPM remains our top Financials pick.",tags:["Financials","AI"]},
+];
+
+const NEWS=["NVDA — Blackwell shipments ahead of schedule · Piper Sandler raises PT to $200","CCJ — Uranium spot price hits $92/lb · Three new utility contracts signed in Q2","LLY — Orforglipron Phase 3 enrollment complete · FDA breakthrough designation reaffirmed","JPM — Q2 net interest income guidance raised · AI-driven efficiency savings exceed $1.2B","IONQ — SkyWater acquisition clears antitrust review · First 256-qubit system shipped to DoD","META — AI-powered ad tools drive 34% RPM increase · Llama 4 adoption surpasses 1M developers","OKLO — NRC pre-application review complete · Meta prepayment tranche 2 confirmed","CAT — Backlog reaches record $38B · Data center construction orders +44% YoY","NEE — 12 new AI data center power deals signed YTD · Renewable capacity additions on track","AMZN — AWS AI revenue run-rate surpasses $40B · Operating margin hits all-time high of 11.8%"];
+
+const SECTORS=[{id:"tech",name:"Technology & AI",color:"#3b7de8"},{id:"energy",name:"Energy",color:"#d97706"},{id:"health",name:"Healthcare",color:"#059669"},{id:"fin",name:"Financials",color:"#7c3aed"},{id:"consumer",name:"Consumer Discretionary",color:"#db2777"},{id:"staples",name:"Consumer Staples",color:"#0891b2"},{id:"industrial",name:"Industrials",color:"#65a30d"},{id:"materials",name:"Materials",color:"#c2410c"},{id:"real",name:"Real Estate",color:"#0369a1"},{id:"utilities",name:"Utilities",color:"#7e22ce"},{id:"comms",name:"Communication Services",color:"#be123c"}];
+
+function useLivePrices(){
+  const[prices,setPrices]=useState(()=>Object.fromEntries(PORTFOLIO.map(h=>[h.ticker,h.current])));
+  const[flashes,setFlashes]=useState({});
+  const[histories,setHistories]=useState(()=>Object.fromEntries(PORTFOLIO.map(h=>[h.ticker,Array(32).fill(0).map((_,i)=>+(h.current*(1+(Math.random()-0.5)*0.012*(i/32))).toFixed(2))])));
+  useEffect(()=>{
+    const id=setInterval(()=>{
+      setPrices(prev=>{
+        const next={...prev},nf={};
+        PORTFOLIO.forEach(h=>{const vol=h.type==="moon"?0.22:0.07;const drift=(Math.random()-0.498)*vol;const np=Math.max(0.5,+(prev[h.ticker]*(1+drift/100)).toFixed(2));next[h.ticker]=np;nf[h.ticker]=np>=prev[h.ticker]?"up":"down";});
+        setFlashes(nf);
+        setHistories(ph=>{const nh={...ph};PORTFOLIO.forEach(h=>{nh[h.ticker]=[...(ph[h.ticker]||[]).slice(1),next[h.ticker]];});return nh;});
+        setTimeout(()=>setFlashes({}),500);
+        return next;
+      });
+    },1100);
+    return()=>clearInterval(id);
+  },[]);
+  return{prices,flashes,histories};
+}
+
+function useMarketClock(){
+  const[time,setTime]=useState(new Date());
+  useEffect(()=>{const id=setInterval(()=>setTime(new Date()),1000);return()=>clearInterval(id);},[]);
+  const etH=time.getUTCHours()-4,etM=time.getUTCMinutes(),dow=time.getDay();
+  const open=dow>=1&&dow<=5&&(etH>9||(etH===9&&etM>=30))&&etH<16;
+  const ts=time.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",second:"2-digit",timeZone:"America/New_York"});
+  return{open,ts};
+}
+
+function FadeIn({children,delay=0}){
+  const ref=useRef(null);const[vis,setVis]=useState(false);
+  useEffect(()=>{const el=ref.current;if(!el)return;const obs=new IntersectionObserver(([e])=>{if(e.isIntersecting){setVis(true);obs.disconnect();}},{threshold:0.06});obs.observe(el);return()=>obs.disconnect();},[]);
+  return <div ref={ref} style={{opacity:vis?1:0,transform:vis?"translateY(0)":"translateY(20px)",transition:`opacity 0.5s ${delay}s ease,transform 0.5s ${delay}s ease`}}>{children}</div>;
+}
+
+function Label({children}){return <div style={{fontSize:9,fontWeight:700,letterSpacing:"0.18em",color:C.accent,fontFamily:"'DM Mono',monospace",marginBottom:6}}>{children}</div>;}
+
+function RatingPill({rating}){
+  const m={"BUY":{bg:C.greenLo,c:C.green,b:"#14532d"},"HOLD":{bg:"#1c1400",c:C.gold,b:"#422e00"},"SELL":{bg:C.redLo,c:C.red,b:"#5a0f0f"},"SPEC BUY":{bg:"#1a0d3a",c:"#a78bfa",b:"#3d1d7a"}};
+  const s=m[rating]||m["HOLD"];
+  return <span style={{fontSize:10,fontWeight:700,letterSpacing:"0.07em",background:s.bg,color:s.c,border:`1px solid ${s.b}`,borderRadius:4,padding:"3px 9px",whiteSpace:"nowrap",fontFamily:"'DM Mono',monospace"}}>{rating}</span>;
+}
+
+function Sparkline({data,up,width=110,height=28}){
+  if(!data||data.length<2)return null;
+  const mn=Math.min(...data),mx=Math.max(...data),rng=mx-mn||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*width},${height-((v-mn)/rng)*(height-2)-1}`).join(" ");
+  const lx=width,ly=height-((data[data.length-1]-mn)/rng)*(height-2)-1;
+  const col=up?C.green:C.red;
+  return <svg width={width} height={height}><polyline points={pts} fill="none" stroke={col} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/><circle cx={lx} cy={ly} r="2.5" fill={col}/></svg>;
+}
+
+function Stat({label,value,color,sub}){
+  return <div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:10,padding:"18px 20px"}}><div style={{fontSize:9,color:C.muted,letterSpacing:"0.14em",fontFamily:"'DM Mono',monospace",marginBottom:6}}>{label}</div><div style={{fontSize:22,fontWeight:800,color:color||C.text,letterSpacing:"-0.02em"}}>{value}</div>{sub&&<div style={{fontSize:11,color:C.dim,marginTop:4}}>{sub}</div>}</div>;
+}
+
+function Accordion({title,sub,children,defaultOpen=false,accent}){
+  const[open,setOpen]=useState(defaultOpen);
+  return <div style={{border:`1px solid ${open?(accent||C.border2):C.border}`,borderRadius:10,overflow:"hidden",transition:"border-color 0.2s"}}><button className="accordion-btn" onClick={()=>setOpen(o=>!o)} style={{width:"100%",background:open?C.elevated:C.surface,border:"none",padding:"15px 20px",display:"flex",justifyContent:"space-between",alignItems:"center",cursor:"pointer",transition:"background 0.2s"}}><div style={{display:"flex",gap:12,alignItems:"center"}}>{accent&&<div style={{width:3,height:18,background:accent,borderRadius:2,flexShrink:0}}/>}<div style={{textAlign:"left"}}><div style={{fontSize:14,fontWeight:600,color:C.text}}>{title}</div>{sub&&<div style={{fontSize:11,color:C.muted,marginTop:2}}>{sub}</div>}</div></div><span style={{fontSize:10,color:C.muted,transform:open?"rotate(180deg)":"rotate(0deg)",transition:"transform 0.25s",display:"block",flexShrink:0,marginLeft:12}}>&#9660;</span></button>{open&&<div style={{background:C.elevated,borderTop:`1px solid ${C.border}`,padding:"20px"}}>{children}</div>}</div>;
+}
+
+function Dropdown({value,options,onChange,label}){
+  return <div>{label&&<div style={{fontSize:9,color:C.muted,letterSpacing:"0.12em",marginBottom:6,fontFamily:"'DM Mono',monospace"}}>{label}</div>}<select value={value} onChange={e=>onChange(e.target.value)} style={{background:C.elevated,border:`1px solid ${C.border2}`,color:C.text,borderRadius:7,padding:"8px 32px 8px 12px",fontSize:13,cursor:"pointer",outline:"none",appearance:"none",backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 10px center"}}>{options.map(o=><option key={o.value||o} value={o.value||o}>{o.label||o}</option>)}</select></div>;
+}
+
+function LiveCard({p,prices,flashes,histories}){
+  const cur=prices[p.ticker]??p.current,ret=((cur-p.entry)/p.entry*100),pos=ret>=0,fl=flashes[p.ticker];
+  return <div className={fl==="up"?"flash-up":fl==="down"?"flash-down":""} style={{background:C.surface,border:`1px solid ${fl?(fl==="up"?"#14532d":"#5a0f0f"):C.border}`,borderRadius:10,padding:"16px 18px",transition:"border-color 0.35s"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}><div><div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:15,fontWeight:800,color:p.color,fontFamily:"'DM Mono',monospace"}}>{p.ticker}</span>{p.type==="moon"&&<span style={{fontSize:8,background:"#1a0d3a",color:"#a78bfa",border:"1px solid #3d1d7a",borderRadius:3,padding:"2px 6px",fontWeight:700,letterSpacing:"0.06em"}}>MOON</span>}</div><div style={{fontSize:10,color:C.muted,marginTop:3}}>{p.name}</div></div><div style={{textAlign:"right"}}><div style={{fontSize:17,fontWeight:800,color:pos?C.green:C.red,fontFamily:"'DM Mono',monospace",transition:"color 0.25s"}}>${cur.toFixed(2)}</div><div style={{fontSize:11,color:pos?C.green:C.red,fontWeight:600}}>{pos?"+":""}{ret.toFixed(2)}%</div></div></div><Sparkline data={histories[p.ticker]} up={pos}/><div style={{display:"flex",justifyContent:"space-between",marginTop:10,paddingTop:10,borderTop:`1px solid ${C.border}`}}><span style={{fontSize:10,color:C.dim}}>Entry ${p.entry} · {p.weight}% wt</span><span style={{fontSize:10,color:C.dim}}>{p.sector}</span></div></div>;
+}
+
+function NewsTicker(){
+  const ref=useRef(null);
+  useEffect(()=>{let pos=0;const el=ref.current;if(!el)return;const id=setInterval(()=>{pos+=0.5;if(pos>el.scrollWidth/2)pos=0;el.style.transform=`translateX(-${pos}px)`;},16);return()=>clearInterval(id);},[]);
+  return <div style={{background:"#050b14",borderBottom:`1px solid ${C.border}`,padding:"7px 0",overflow:"hidden"}}><div ref={ref} style={{display:"flex",whiteSpace:"nowrap",willChange:"transform"}}>{[...NEWS,...NEWS].map((n,i)=><span key={i} style={{fontSize:11,color:C.muted,padding:"0 30px",borderRight:`1px solid ${C.border}`,flexShrink:0}}><span style={{color:C.green,marginRight:8,fontSize:8}}>&#9632;</span>{n}</span>)}</div></div>;
+}
+
+function TopBar({prices,flashes}){
+  const{open,ts}=useMarketClock();
+  return <div style={{background:"#040a12",borderBottom:`1px solid ${C.border}`,overflowX:"auto"}}><div style={{display:"flex",alignItems:"stretch",minWidth:"max-content"}}><div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 16px",borderRight:`1px solid ${C.border}`,flexShrink:0}}><div style={{width:7,height:7,borderRadius:"50%",background:open?C.green:C.red,boxShadow:`0 0 7px ${open?C.green:C.red}`,animation:"blink 1.8s infinite"}}/><span style={{fontSize:10,fontWeight:700,color:open?C.green:C.red,letterSpacing:"0.1em",fontFamily:"'DM Mono',monospace"}}>{open?"MARKET OPEN":"MARKET CLOSED"}</span><span style={{fontSize:10,color:C.dim,fontFamily:"'DM Mono',monospace"}}>{ts} ET</span></div>{PORTFOLIO.map(p=>{const cur=prices[p.ticker]??p.current,chg=(((cur-p.entry)/p.entry)*100).toFixed(2),pos=parseFloat(chg)>=0,fl=flashes[p.ticker];return <div key={p.ticker} className={fl==="up"?"flash-up":fl==="down"?"flash-down":""} style={{display:"flex",alignItems:"center",gap:7,padding:"8px 14px",borderRight:`1px solid ${C.border}`,flexShrink:0}}><span style={{fontSize:11,fontWeight:700,color:"#93c5fd",fontFamily:"'DM Mono',monospace"}}>{p.ticker}</span><span style={{fontSize:11,fontFamily:"'DM Mono',monospace",color:pos?"#86efac":"#fca5a5",fontWeight:600,transition:"color 0.25s"}}>${cur.toFixed(2)}</span><span style={{fontSize:9,color:pos?C.green:C.red,fontFamily:"'DM Mono',monospace"}}>{pos?"+":""}{chg}%</span></div>;})}</div></div>;
+}
+
+const NAV=["Home","Research","Portfolio","AI Analyst","Macro","About"];
+function Nav({page,setPage}){
+  return <div style={{background:C.surface,borderBottom:`1px solid ${C.border}`,position:"sticky",top:0,zIndex:200}}><div style={{maxWidth:1100,margin:"0 auto",padding:"0 24px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}><div onClick={()=>setPage("Home")} style={{display:"flex",alignItems:"center",gap:11,padding:"13px 0",cursor:"pointer"}}><div style={{width:30,height:30,background:C.accent,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center"}}><span style={{fontSize:12,fontWeight:800,color:"#fff",fontFamily:"'DM Mono',monospace"}}>PI</span></div><div><div style={{fontSize:13,fontWeight:700,color:C.text,letterSpacing:"0.04em"}}>PARRETT INVESTMENTS</div><div style={{fontSize:9,color:C.muted,letterSpacing:"0.14em"}}>INDEPENDENT EQUITY RESEARCH</div></div></div><div style={{display:"flex",gap:2,flexWrap:"wrap"}}>{NAV.map(l=><button key={l} className="nav-btn" onClick={()=>setPage(l)} style={{background:page===l?C.accentLo:"transparent",border:page===l?`1px solid ${C.accent}`:"1px solid transparent",color:page===l?C.accent:C.muted,borderRadius:6,padding:"6px 13px",fontSize:12,fontWeight:500,cursor:"pointer",transition:"all 0.15s"}}>{l}</button>)}</div></div></div>;
+}
+
+function PW({children}){return <div style={{maxWidth:1100,margin:"0 auto",padding:"40px 24px 80px"}}>{children}</div>;}
+function SH({label,title,sub}){return <FadeIn><div style={{marginBottom:28}}><Label>{label}</Label><h2 style={{fontSize:24,fontWeight:700,color:C.text,margin:"0 0 6px",letterSpacing:"-0.02em"}}>{title}</h2>{sub&&<p style={{fontSize:13,color:C.muted,margin:0,lineHeight:1.7}}>{sub}</p>}</div></FadeIn>;}
+
+function HomePage({setPage,prices,flashes,histories}){
+  const wr=PORTFOLIO.reduce((s,p)=>s+(((prices[p.ticker]??p.current)-p.entry)/p.entry*p.weight),0);
+  const val=100000*(1+wr/100),gain=val-100000;
+  return <div>
+    <div style={{background:`linear-gradient(160deg,#0a1628 0%,${C.bg} 70%)`,borderBottom:`1px solid ${C.border}`,padding:"60px 24px 50px",animation:"fadeUp 0.6s ease both"}}>
+      <div style={{maxWidth:1100,margin:"0 auto"}}>
+        <Label>INDEPENDENT · AI-POWERED · EQUITY RESEARCH</Label>
+        <h1 style={{fontSize:44,fontWeight:800,color:C.text,margin:"10px 0 16px",letterSpacing:"-0.04em",lineHeight:1.1}}>Parrett Investments</h1>
+        <p style={{fontSize:15,color:C.muted,maxWidth:500,lineHeight:1.85,margin:"0 0 32px"}}>Independent equity research spanning all 11 market sectors. Original analysis, a live model portfolio, and an AI tool that analyzes any publicly traded stock on demand.</p>
+        <div style={{display:"flex",gap:12}}>
+          <button onClick={()=>setPage("Portfolio")} style={{background:C.accent,border:"none",color:"#fff",borderRadius:8,padding:"11px 24px",fontSize:13,fontWeight:600,cursor:"pointer"}}>View Portfolio</button>
+          <button onClick={()=>setPage("AI Analyst")} style={{background:"transparent",border:`1px solid ${C.border2}`,color:C.muted,borderRadius:8,padding:"11px 24px",fontSize:13,fontWeight:500,cursor:"pointer"}}>AI Analyst</button>
+        </div>
+      </div>
+    </div>
+    <PW>
+      <FadeIn><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:48}}><Stat label="MODEL PORTFOLIO VALUE" value={"$"+val.toLocaleString("en-US",{maximumFractionDigits:0})} color={C.green}/><Stat label="TOTAL RETURN" value={"+"+wr.toFixed(2)+"%"} color={C.green} sub="Since inception May 2026"/><Stat label="UNREALIZED GAIN" value={"$"+gain.toLocaleString("en-US",{maximumFractionDigits:0})} color={C.accent}/><Stat label="SECTORS COVERED" value="11" sub="Full market universe"/></div></FadeIn>
+      <FadeIn delay={0.05}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><div><Label>MODEL PORTFOLIO · LIVE</Label><h3 style={{fontSize:17,fontWeight:700,color:C.text,margin:0}}>Positions — Updating Every Second</h3></div><button onClick={()=>setPage("Portfolio")} style={{background:"transparent",border:`1px solid ${C.border2}`,color:C.muted,borderRadius:6,padding:"6px 14px",fontSize:12,cursor:"pointer"}}>Full View</button></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:10,marginBottom:48}}>{PORTFOLIO.map((p,i)=><LiveCard key={i} p={p} prices={prices} flashes={flashes} histories={histories}/>)}</div></FadeIn>
+      <FadeIn delay={0.08}><div style={{marginBottom:12}}><Label>LATEST MACRO COMMENTARY</Label></div><div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:16}}>{MACRO.slice(0,2).map((m,i)=><Accordion key={i} title={m.title} sub={m.date} defaultOpen={i===0} accent={C.accent}><p style={{fontSize:13,color:C.muted,lineHeight:1.85,margin:"0 0 14px"}}>{m.body}</p><div style={{display:"flex",gap:8}}>{m.tags.map((t,j)=><span key={j} style={{fontSize:10,color:C.accent,background:C.accentLo,border:`1px solid ${C.border2}`,borderRadius:4,padding:"2px 10px",fontWeight:600,letterSpacing:"0.06em"}}>{t}</span>)}</div></Accordion>)}</div><button onClick={()=>setPage("Macro")} style={{width:"100%",background:"transparent",border:`1px solid ${C.border}`,color:C.muted,borderRadius:7,padding:"10px",fontSize:12,cursor:"pointer",marginBottom:48}}>View All Commentary</button></FadeIn>
+      <FadeIn delay={0.10}><div style={{marginBottom:16}}><Label>COVERAGE UNIVERSE</Label><h3 style={{fontSize:17,fontWeight:700,color:C.text,margin:0}}>All 11 Market Sectors</h3></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(175px,1fr))",gap:8,marginBottom:48}}>{SECTORS.map(s=><div key={s.id} className="sector-card" onClick={()=>setPage("Research")} style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:9,padding:"14px 16px",cursor:"pointer",transition:"all 0.15s"}}><div style={{fontSize:12,fontWeight:600,color:C.text,marginBottom:8}}>{s.name}</div><div style={{height:2,background:s.color,borderRadius:2,opacity:0.6}}/></div>)}</div></FadeIn>
+      <FadeIn delay={0.12}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}><div><Label>FEATURED RESEARCH</Label><h3 style={{fontSize:17,fontWeight:700,color:C.text,margin:0}}>Recent Notes</h3></div><button onClick={()=>setPage("Research")} style={{background:"transparent",border:`1px solid ${C.border2}`,color:C.muted,borderRadius:6,padding:"6px 14px",fontSize:12,cursor:"pointer"}}>All Notes</button></div><div style={{display:"flex",flexDirection:"column",gap:8}}>{RESEARCH.slice(0,5).map((r,i)=>{const col=PORTFOLIO.find(p=>p.ticker===r.ticker)?.color||C.accent;return <Accordion key={i} title={r.ticker+" — "+r.name} sub={r.sector+" · "+r.date} accent={col}><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:14}}><p style={{fontSize:13,color:C.muted,lineHeight:1.8,margin:0,maxWidth:580}}>{r.summary}</p><div style={{display:"flex",gap:10,alignItems:"center"}}><RatingPill rating={r.rating}/>{r.target!=="Open"&&<span style={{fontSize:12,color:C.muted,fontFamily:"'DM Mono',monospace"}}>PT {r.target}</span>}</div></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>{[{l:"THESIS",v:r.thesis,c:C.accent},{l:"BULL",v:r.bull,c:C.green},{l:"BEAR",v:r.bear,c:C.red}].map((x,j)=><div key={j} style={{background:C.bg,borderRadius:7,padding:"12px 14px",borderLeft:`2px solid ${x.c}`}}><div style={{fontSize:9,color:x.c,letterSpacing:"0.14em",fontWeight:700,marginBottom:6}}>{x.l}</div><p style={{margin:0,fontSize:12,color:C.muted,lineHeight:1.7}}>{x.v}</p></div>)}</div></Accordion>;})} </div></FadeIn>
+    </PW>
+  </div>;
+}
+
+function ResearchPage(){
+  const[rF,setRF]=useState("All"),[sF,setSF]=useState("All"),[tF,setTF]=useState("All"),[sort,setSort]=useState("conviction");
+  const sects=["All",...Array.from(new Set(RESEARCH.map(r=>r.sector)))];
+  const filtered=RESEARCH.filter(r=>rF==="All"?true:r.rating===rF).filter(r=>sF==="All"?true:r.sector===sF).filter(r=>tF==="All"?true:r.tag===tF).sort((a,b)=>sort==="conviction"?b.conviction-a.conviction:a.ticker.localeCompare(b.ticker));
+  return <PW><SH label="RESEARCH LIBRARY" title="Published Research Notes" sub="Original equity analysis across all 11 market sectors. Click any row to expand the full note."/>
+    <FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:10,padding:"16px 20px",marginBottom:22,display:"flex",gap:16,flexWrap:"wrap",alignItems:"flex-end"}}>
+      <Dropdown label="RATING" value={rF} onChange={setRF} options={[{value:"All",label:"All Ratings"},"BUY","HOLD","SELL","SPEC BUY"]}/>
+      <Dropdown label="SECTOR" value={sF} onChange={setSF} options={[{value:"All",label:"All Sectors"},...sects.slice(1).map(s=>({value:s,label:s}))]}/>
+      <Dropdown label="TYPE" value={tF} onChange={setTF} options={[{value:"All",label:"All"},{value:"Core",label:"Core"},{value:"Moonshot",label:"Moonshot"}]}/>
+      <Dropdown label="SORT" value={sort} onChange={setSort} options={[{value:"conviction",label:"Conviction"},{value:"ticker",label:"Ticker A-Z"}]}/>
+      <div style={{marginLeft:"auto",fontSize:12,color:C.dim,alignSelf:"center"}}>{filtered.length} notes</div>
+    </div></FadeIn>
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>{filtered.map((r,i)=>{const col=PORTFOLIO.find(p=>p.ticker===r.ticker)?.color||C.accent;return <FadeIn key={i} delay={Math.min(i*0.03,0.18)}><Accordion title={r.ticker+" — "+r.name} sub={r.sector+" · "+r.date} accent={col}><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:12,marginBottom:16}}><div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><RatingPill rating={r.rating}/>{r.target!=="Open"&&<span style={{fontSize:12,color:C.muted,fontFamily:"'DM Mono',monospace"}}>Target: {r.target}</span>}<div style={{display:"flex",gap:3}}>{[1,2,3,4,5].map(d=><div key={d} style={{width:7,height:7,borderRadius:"50%",background:d<=r.conviction?col:C.border}}/>)}</div><span style={{fontSize:10,color:C.dim}}>Conviction {r.conviction}/5</span></div><span style={{fontSize:10,color:C.dim,fontFamily:"'DM Mono',monospace"}}>{r.date}</span></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>{[{l:"INVESTMENT THESIS",v:r.thesis,c:C.accent},{l:"CATALYSTS",v:r.catalysts,c:C.gold},{l:"BULL CASE",v:r.bull,c:C.green},{l:"BEAR CASE",v:r.bear,c:C.red}].map((x,j)=><div key={j} style={{background:C.bg,borderRadius:7,padding:"13px 15px",borderLeft:`2px solid ${x.c}`}}><div style={{fontSize:9,color:x.c,letterSpacing:"0.14em",fontWeight:700,marginBottom:7}}>{x.l}</div><p style={{margin:0,fontSize:12,color:C.muted,lineHeight:1.75}}>{x.v}</p></div>)}</div><div style={{fontSize:10,color:C.dim,borderTop:`1px solid ${C.border}`,paddingTop:10}}>Parrett Investments Research · Educational purposes only · Not investment advice</div></Accordion></FadeIn>;})}</div>
+  </PW>;
+}
+
+function PortfolioPage({prices,flashes,histories}){
+  const[view,setView]=useState("cards"),[tF,setTF]=useState("All");
+  const wr=PORTFOLIO.reduce((s,p)=>s+(((prices[p.ticker]??p.current)-p.entry)/p.entry*p.weight),0);
+  const val=100000*(1+wr/100),filtered=PORTFOLIO.filter(p=>tF==="All"?true:p.type===(tF==="Core"?"core":"moon"));
+  return <PW><SH label="MODEL PORTFOLIO · LIVE" title="Parrett Investments Model Portfolio" sub="Hypothetical $100,000 inception capital — May 12, 2026. Standard practice for independent research firms. No real money is managed."/>
+    <FadeIn><div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:24}}><Stat label="STARTING CAPITAL" value="$100,000"/><Stat label="CURRENT VALUE" value={"$"+val.toLocaleString("en-US",{maximumFractionDigits:0})} color={C.green}/><Stat label="TOTAL RETURN" value={"+"+wr.toFixed(2)+"%"} color={C.green} sub="Since May 12, 2026"/><Stat label="LIVE FEED" value="ACTIVE" color={C.accent} sub="Prices update every 1.1s"/></div></FadeIn>
+    <FadeIn><div style={{display:"flex",gap:12,alignItems:"flex-end",flexWrap:"wrap",marginBottom:20}}><Dropdown label="VIEW" value={view} onChange={setView} options={[{value:"cards",label:"Card Grid"},{value:"table",label:"Table View"}]}/><Dropdown label="FILTER" value={tF} onChange={setTF} options={[{value:"All",label:"All Positions"},{value:"Core",label:"Core Only"},{value:"Moon",label:"Moonshots Only"}]}/><div style={{marginLeft:"auto",fontSize:12,color:C.dim,alignSelf:"flex-end",paddingBottom:2}}>{filtered.length} positions</div></div></FadeIn>
+    {view==="cards"?<FadeIn><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(210px,1fr))",gap:10}}>{filtered.map((p,i)=><LiveCard key={i} p={p} prices={prices} flashes={flashes} histories={histories}/>)}</div></FadeIn>
+    :<FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:10,overflow:"hidden"}}><div style={{display:"grid",gridTemplateColumns:"90px 1fr 60px 80px 100px 80px 90px",padding:"10px 18px",borderBottom:`1px solid ${C.border}`,background:C.elevated}}>{["TICKER","SECTOR","WGT","ENTRY","CURRENT","RETURN","TYPE"].map((h,i)=><span key={i} style={{fontSize:9,color:C.dim,fontWeight:700,letterSpacing:"0.12em",fontFamily:"'DM Mono',monospace"}}>{h}</span>)}</div>{filtered.map((p,i)=>{const cur=prices[p.ticker]??p.current,ret=((cur-p.entry)/p.entry*100),fl=flashes[p.ticker];return <div key={i} className={fl==="up"?"flash-up":fl==="down"?"flash-down":""} style={{display:"grid",gridTemplateColumns:"90px 1fr 60px 80px 100px 80px 90px",padding:"12px 18px",borderBottom:i<filtered.length-1?`1px solid ${C.border}`:"none",alignItems:"center"}}><span style={{fontSize:13,fontWeight:800,color:p.color,fontFamily:"'DM Mono',monospace"}}>{p.ticker}</span><span style={{fontSize:12,color:C.muted}}>{p.sector}</span><span style={{fontSize:12,color:C.dim,fontFamily:"'DM Mono',monospace"}}>{p.weight}%</span><span style={{fontSize:12,color:C.dim,fontFamily:"'DM Mono',monospace"}}>${p.entry}</span><span style={{fontSize:13,fontWeight:700,color:ret>=0?C.green:C.red,fontFamily:"'DM Mono',monospace",transition:"color 0.2s"}}>${cur.toFixed(2)}</span><span style={{fontSize:12,fontWeight:700,color:ret>=0?C.green:C.red,fontFamily:"'DM Mono',monospace"}}>{ret>=0?"+":""}{ret.toFixed(1)}%</span><span style={{fontSize:9,padding:"3px 8px",borderRadius:4,background:p.type==="moon"?"#1a0d3a":C.accentLo,color:p.type==="moon"?"#a78bfa":C.accent,fontWeight:700,letterSpacing:"0.05em",textAlign:"center"}}>{p.type==="moon"?"MOONSHOT":"CORE"}</span></div>;})} </div></FadeIn>}
+    <FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:9,padding:"12px 16px",marginTop:18}}><p style={{margin:0,fontSize:11,color:C.dim,lineHeight:1.8}}>Model Portfolio Disclosure: Hypothetical $100,000 starting capital. No real money is managed. All positions reflect published research conviction and are maintained for tracking and educational purposes. Standard practice for independent research firms. Not investment advice.</p></div></FadeIn>
+  </PW>;
+}
+
+function AIPage(){
+  const[ticker,setTicker]=useState(""),[loading,setLoading]=useState(false),[result,setResult]=useState(null),[error,setError]=useState(null),[history,setHistory]=useState([]);
+  const QUICK=["AAPL","TSLA","GOOGL","MSFT","BRK.B","XOM","UNH","V","SPY","QQQ","PLTR","SOFI"];
+  const analyze=async(t)=>{
+    const sym=(t||ticker).trim().toUpperCase();if(!sym)return;
+    setTicker(sym);setLoading(true);setResult(null);setError(null);
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:`You are a senior equity analyst at Parrett Investments. Analyze ticker: ${sym}. Return ONLY valid JSON, no markdown:\n{"company":"Full name","ticker":"${sym}","sector":"Sector","exchange":"Exchange","marketCap":"Cap size","rating":"BUY or HOLD or SELL or SPECULATIVE BUY","thesis":"2-3 sentence thesis","bull":"2-3 sentence bull case","bear":"2-3 sentence bear case","catalysts":"Key catalysts","risk":"Primary risk","verdict":"One sentence bottom line"}`}]})});
+      const data=await res.json();const text=data.content?.map(c=>c.text||"").join("")||"";
+      const parsed=JSON.parse(text.replace(/```json|```/g,"").trim());
+      setResult(parsed);setHistory(prev=>[{ticker:sym,rating:parsed.rating,verdict:parsed.verdict,ts:new Date().toLocaleTimeString()},...prev.slice(0,4)]);
+    }catch(e){setError("Analysis unavailable. Check ticker and retry.");}
+    setLoading(false);
+  };
+  const rBg=r=>r?.includes("BUY")?{bg:C.greenLo,c:C.green,b:"#14532d"}:r==="SELL"?{bg:C.redLo,c:C.red,b:"#5a0f0f"}:{bg:"#1c1400",c:C.gold,b:"#422e00"};
+  return <PW><SH label="AI RESEARCH TOOL" title="Analyze Any Publicly Traded Stock" sub="Enter any US-listed ticker — stocks, ETFs, ADRs, index funds. Generates a structured institutional research brief in seconds."/>
+    <FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:"24px 26px",marginBottom:22}}>
+      <div style={{display:"flex",gap:10,marginBottom:14}}>
+        <input value={ticker} onChange={e=>setTicker(e.target.value.toUpperCase())} onKeyDown={e=>e.key==="Enter"&&analyze()} placeholder="Enter any ticker — AAPL, TSLA, SPY, BRK.B..." style={{flex:1,background:C.elevated,border:`1px solid ${C.border2}`,color:C.text,borderRadius:8,padding:"12px 16px",fontSize:14,outline:"none"}}/>
+        <button onClick={()=>analyze()} disabled={loading||!ticker.trim()} style={{background:loading?"#0a1828":C.accent,border:"none",borderRadius:8,color:"#fff",padding:"12px 26px",fontSize:13,fontWeight:600,cursor:loading?"not-allowed":"pointer",opacity:loading?0.6:1}}>{loading?"Analyzing...":"Analyze"}</button>
+      </div>
+      <div style={{display:"flex",gap:7,flexWrap:"wrap",alignItems:"center"}}><span style={{fontSize:9,color:C.dim,letterSpacing:"0.12em",fontFamily:"'DM Mono',monospace"}}>QUICK ACCESS:</span>{QUICK.map(t=><button key={t} className="quick-btn" onClick={()=>analyze(t)} disabled={loading} style={{background:C.elevated,border:`1px solid ${C.border}`,color:C.muted,borderRadius:5,padding:"4px 10px",fontSize:11,fontWeight:600,cursor:"pointer",fontFamily:"'DM Mono',monospace",transition:"all 0.15s"}}>{t}</button>)}</div>
+    </div></FadeIn>
+    {history.length>0&&!loading&&!result&&<FadeIn><div style={{marginBottom:20}}><div style={{fontSize:9,color:C.dim,letterSpacing:"0.14em",fontWeight:700,marginBottom:10,fontFamily:"'DM Mono',monospace"}}>RECENT ANALYSES</div>{history.map((h,i)=>{const s=rBg(h.rating);return <div key={i} className="history-row" onClick={()=>analyze(h.ticker)} style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:8,padding:"11px 16px",cursor:"pointer",display:"flex",alignItems:"center",gap:14,marginBottom:8,transition:"all 0.15s"}}><span style={{fontSize:13,fontWeight:800,color:C.accent,fontFamily:"'DM Mono',monospace",minWidth:50}}>{h.ticker}</span><RatingPill rating={h.rating}/><span style={{fontSize:12,color:C.muted,flex:1}}>{h.verdict}</span><span style={{fontSize:10,color:C.dim,fontFamily:"'DM Mono',monospace"}}>{h.ts}</span></div>;})}</div></FadeIn>}
+    {loading&&<FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:"48px",textAlign:"center"}}><div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:8}}>Analyzing {ticker}</div><div style={{fontSize:12,color:C.dim,marginBottom:20}}>Generating institutional research brief</div><div style={{display:"flex",gap:6,justifyContent:"center"}}>{[0,1,2,3].map(i=><div key={i} style={{width:8,height:8,borderRadius:"50%",background:C.accent,animation:`blink ${0.8+i*0.2}s infinite`,opacity:0.3+i*0.2}}/>)}</div></div></FadeIn>}
+    {error&&<div style={{background:C.redLo,border:`1px solid #5a0f0f`,borderRadius:9,padding:"13px 16px",color:C.red,fontSize:13}}>{error}</div>}
+    {result&&(()=>{const s=rBg(result.rating);return <FadeIn><div style={{background:C.surface,border:`1px solid ${C.border2}`,borderRadius:14,padding:"28px 30px"}}><div style={{fontSize:9,color:C.dim,letterSpacing:"0.14em",fontFamily:"'DM Mono',monospace",marginBottom:10}}>PARRETT INVESTMENTS · AI RESEARCH BRIEF · {new Date().toLocaleDateString()}</div><div style={{display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:16,marginBottom:22,paddingBottom:20,borderBottom:`1px solid ${C.border}`}}><div><div style={{fontSize:30,fontWeight:800,color:C.accent,fontFamily:"'DM Mono',monospace"}}>{result.ticker}</div><div style={{fontSize:15,color:C.text,fontWeight:600,marginTop:4}}>{result.company}</div><div style={{fontSize:11,color:C.muted,marginTop:3}}>{result.sector} · {result.exchange} · {result.marketCap}</div></div><div style={{textAlign:"right"}}><span style={{fontSize:13,fontWeight:700,padding:"8px 18px",borderRadius:8,background:s.bg,color:s.c,border:`1px solid ${s.b}`}}>{result.rating}</span><div style={{marginTop:10,fontSize:12,color:C.muted,fontStyle:"italic",maxWidth:220}}>{result.verdict}</div></div></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>{[{l:"INVESTMENT THESIS",v:result.thesis,c:C.accent},{l:"BULL CASE",v:result.bull,c:C.green},{l:"BEAR CASE",v:result.bear,c:C.red},{l:"CATALYSTS",v:result.catalysts,c:C.gold},{l:"PRIMARY RISK",v:result.risk,c:C.red},{l:"BOTTOM LINE",v:result.verdict,c:C.green}].map((x,i)=><div key={i} style={{background:C.elevated,borderRadius:8,padding:"13px 15px",borderLeft:`2px solid ${x.c}`}}><div style={{fontSize:9,color:x.c,letterSpacing:"0.14em",fontWeight:700,marginBottom:7}}>{x.l}</div><p style={{margin:0,fontSize:12,color:C.muted,lineHeight:1.75}}>{x.v}</p></div>)}</div><div style={{display:"flex",gap:10}}><button onClick={()=>{setResult(null);setTicker("");}} style={{background:"transparent",border:`1px solid ${C.border}`,color:C.muted,borderRadius:6,padding:"7px 14px",fontSize:12,cursor:"pointer"}}>New Search</button><button onClick={()=>analyze(ticker)} style={{background:C.accentLo,border:`1px solid ${C.accent}`,color:C.accent,borderRadius:6,padding:"7px 14px",fontSize:12,cursor:"pointer",fontWeight:600}}>Refresh</button></div><div style={{borderTop:`1px solid ${C.border}`,paddingTop:12,marginTop:14,fontSize:10,color:C.dim}}>Generated by Parrett Investments AI Research Engine · Educational purposes only · Not investment advice</div></div></FadeIn>;})()}
+  </PW>;
+}
+
+function MacroPage(){
+  return <PW><SH label="MACRO COMMENTARY" title="Weekly Market Commentary" sub="Original market analysis published weekly across Technology, Energy, Healthcare, Financials, and Industrials."/><div style={{display:"flex",flexDirection:"column",gap:10}}>{MACRO.map((m,i)=><FadeIn key={i} delay={i*0.06}><Accordion title={m.title} sub={m.date} defaultOpen={i===0} accent={C.accent}><p style={{fontSize:13,color:C.muted,lineHeight:1.85,margin:"0 0 14px"}}>{m.body}</p><div style={{display:"flex",gap:8}}>{m.tags.map((t,j)=><span key={j} style={{fontSize:10,color:C.accent,background:C.accentLo,border:`1px solid ${C.border2}`,borderRadius:4,padding:"2px 10px",fontWeight:600,letterSpacing:"0.06em"}}>{t}</span>)}</div></Accordion></FadeIn>)}</div></PW>;
+}
+
+function AboutPage(){
+  const items=[{label:"CERTIFICATIONS",val:"Bloomberg Market Concepts (BMC)"},{label:"COVERAGE",val:"All 11 market sectors · Full listed universe via AI Analyst"},{label:"RESEARCH APPROACH",val:"Fundamental · Long-term · Conviction-based analysis"},{label:"AI INFRASTRUCTURE",val:"Anthropic Claude API · Custom prompt engineering"},{label:"MODEL PORTFOLIO",val:"$100,000 hypothetical inception capital · May 2026"},{label:"FOUNDED",val:"May 2026 · Oxford, Mississippi"}];
+  return <PW><SH label="ABOUT" title="Parrett Investments" sub="Independent equity research platform built from the ground up."/><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>{items.map((s,i)=><FadeIn key={i} delay={i*0.04}><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:9,padding:"16px 18px"}}><div style={{fontSize:9,color:C.dim,letterSpacing:"0.14em",fontWeight:700,marginBottom:6,fontFamily:"'DM Mono',monospace"}}>{s.label}</div><div style={{fontSize:13,color:C.text}}>{s.val}</div></div></FadeIn>)}</div><FadeIn><div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:10,padding:"20px 22px",marginBottom:12}}><Label>CONTACT</Label><div style={{fontSize:14,color:C.accent,fontFamily:"'DM Mono',monospace"}}>research@parrettinvestments.com</div></div></FadeIn><FadeIn><div style={{background:"#1c1400",border:"1px solid #422e00",borderRadius:9,padding:"14px 18px"}}><p style={{margin:0,fontSize:11,color:"#a16207",lineHeight:1.8}}>Disclaimer: All content published by Parrett Investments is for educational and informational purposes only. Nothing on this platform constitutes investment advice, a solicitation, or an offer to buy or sell any security. The model portfolio is hypothetical — no real money is managed. Independent research produced without compensation from any covered company.</p></div></FadeIn></PW>;
+}
+
+function App(){
+  const[page,setPage]=useState("Home");const{prices,flashes,histories}=useLivePrices();
+  const pages={"Home":<HomePage setPage={setPage} prices={prices} flashes={flashes} histories={histories}/>,"Research":<ResearchPage/>,"Portfolio":<PortfolioPage prices={prices} flashes={flashes} histories={histories}/>,"AI Analyst":<AIPage/>,"Macro":<MacroPage/>,"About":<AboutPage/>};
+  return <div style={{minHeight:"100vh",background:C.bg,fontFamily:"'DM Sans','Segoe UI',sans-serif",color:C.text}}><Nav page={page} setPage={setPage}/><TopBar prices={prices} flashes={flashes}/><NewsTicker/>{pages[page]||pages["Home"]}<div style={{background:"#040a12",borderTop:`1px solid ${C.border}`,padding:"18px 24px",textAlign:"center"}}><div style={{fontSize:10,color:C.dim,letterSpacing:"0.12em"}}>PARRETT INVESTMENTS &nbsp;·&nbsp; INDEPENDENT EQUITY RESEARCH &nbsp;·&nbsp; EST. 2026 &nbsp;·&nbsp; FOR EDUCATIONAL PURPOSES ONLY</div></div></div>;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
