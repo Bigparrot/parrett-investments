@@ -1,12 +1,14 @@
 // Shared helper. The leading underscore keeps Vercel from serving this file.
 // The key was saved in Vercel as FINHUB_API_KEY (one N), so both spellings work.
-export const finnhubKey = () => process.env.FINNHUB_API_KEY || process.env.FINHUB_API_KEY;
+export const finnhubKey = () => (process.env.FINNHUB_API_KEY || process.env.FINHUB_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+export const groqKey = () => (process.env.GROQ_API_KEY || '').trim().replace(/^["']|["']$/g, '');
 export const TICKER = /^[A-Z]{1,5}(\.[A-Z]{1,2})?$/;
 export async function finnhub(path, key) {
   try {
     const r = await fetch(`https://finnhub.io/api/v1${path}`, { headers: { 'X-Finnhub-Token': key }, signal: AbortSignal.timeout(8000) });
-    return r.ok ? await r.json() : null;
-  } catch { return null; }
+    if (!r.ok) { console.error('finnhub', path.split('?')[0], r.status); return null; }
+    return await r.json();
+  } catch (e) { console.error('finnhub', path.split('?')[0], e.name); return null; }
 }
 // Works for stocks and funds. Returns null when data is down and { found: false } for an unknown ticker.
 export async function company(ticker, key) {

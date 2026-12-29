@@ -1,6 +1,6 @@
 // GET /api/analyze?ticker=AAPL -> a structured research brief written by Groq,
 // for any US-listed stock or fund, grounded in the price, key figures and recent headlines from Finnhub.
-import { TICKER, company, finnhub, finnhubKey } from './_finnhub.js';
+import { TICKER, company, finnhub, finnhubKey, groqKey } from './_finnhub.js';
 const FIELDS = ['summary', 'thesis', 'bull', 'bear', 'catalysts', 'risk', 'verdict'];
 
 const SYSTEM = `You write equity research briefs. Use the supplied market data for any current figure.
@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET.' });
   const ticker = String(req.query.ticker || '').trim().toUpperCase();
   if (!TICKER.test(ticker)) return res.status(400).json({ error: 'Enter a US ticker, such as AAPL.' });
-  const { GROQ_API_KEY: gk, GROQ_MODEL } = process.env, fk = finnhubKey();
+  const { GROQ_MODEL } = process.env, fk = finnhubKey(), gk = groqKey();
   if (!fk || !gk) return res.status(503).json({ error: 'The analyst is not connected yet.' });
 
   const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
