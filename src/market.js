@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import { CLOSES } from './data/closes.js';
+import { STOCKS, PORTFOLIO } from './data/stocks.js';
+import { SYMBOLS, MARKET } from './data/symbols.js';
+
+export const DEMO = import.meta.env.MODE === 'demo';
+const last = (a) => a[a.length - 1];
+const snapshot = () => Object.fromEntries(SYMBOLS.map((t) => [t, { price: last(CLOSES[t]), prev: CLOSES[t].at(-2), dir: 0, n: 0 }]));
+
+const WILD = new Set(STOCKS.filter((s) => s.tier === 'Speculative').map((s) => s.t)), CALM = new Set(MARKET);
+
+// mode: "demo" (simulated movement), "live" (Finnhub through /api/quotes) or "close" (last saved closes)
+export function useMarket() {
+  const [q, setQ] = useState(snapshot);
+  const [mode, setMode] = useState(DEMO ? 'demo' : 'close');
+  useEffect(() => {
+    if (DEMO) {
+      const id = setInterval(() => {
+        if (document.hidden) return;
+        setQ((old) => {
+          const next = { ...old };
+          for (const t of SYMBOLS) {
+            if (Math.random() > 0.35) continue;
+            const o = old[t], base = last(CLOSES[t]);
+            const vol = WILD.has(t) ? 0.0022 : CALM.has(t) ? 0.0003 : 0.0008;
+            // A gentle pull back to the real close keeps the demo from drifting.
+            const price = +(o.price * (1 + (Math.random() - 0.5) * 2 * vol + (base / o.price - 1) * 0.04)).toFixed(2);
+            if (price !== o.price) next[t] = { ...o, price, dir: price > o.price ? 1 : -1, n: o.n + 1 };
+          }
+          return next;
+        });
+      }, 1500);
+      return () => clearInterval(id);
+    }
+    let stop = false;
+    const load = async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch('/api/quotes');
+        if (!r.ok) throw 0;
+        const { quotes } = await r.json();
+        if (stop) return;
+        setQ((old) => {
+          const next = { ...old };
+          for (const [t, v] of Object.entries(quotes)) {
+            const o = old[t]; if (!o) continue;
+            const dir = Math.sign(v.price - o.price);
+            next[t] = { price: v.price, prev: v.prevClose, dir, n: o.n + (dir ? 1 : 0) };
+          }
+          return next;
+        });
+        setMode('live');
+      } catch { if (!stop) setMode((m) => (m === 'live' ? 'stale' : 'close')); }
+    };
+    load();
+    const id = setInterval(load, 120000);
+    return () => { stop = true; clearInterval(id); };
+  }, []);
+  return { q, mode };
+}
+
+export const MODE_TEXT = {
+  demo: 'Demo: prices move for show, starting from the Dec 28, 2026 close',
+  live: 'Prices from Finnhub, refreshed every two minutes',
+  stale: 'Live prices paused. Showing the last prices received',
+  close: 'Showing Dec 28, 2026 closing prices',
+};
+
+export const SHARES = Object.fromEntries(STOCKS.map((s) => [s.t, (PORTFOLIO.start * s.weight) / 100 / last(CLOSES[s.t])]));
+export const entryPrice = (t) => last(CLOSES[t]);
+export const totalValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].price, 0);
+
+export const usd = (n, d = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d });
+export const pct = (n, d = 2) => { const s = Math.abs(n).toFixed(d); return (+s === 0 ? '' : n > 0 ? '+' : '−') + s + '%'; };
+export const tone = (n) => (Math.abs(n) < 0.005 ? '' : n > 0 ? 'up' : 'down');
+
+const HOLIDAYS = new Set(['2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24']);
+const EARLY = new Set(['2027-11-26']);
+export function useClock() {
+  const [now, set] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => set(new Date()), 1000); return () => clearInterval(id); }, []);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
+  const day = `${p.year}-${p.month}-${p.day}`, m = +p.hour * 60 + +p.minute;
+  const open = !['Sat', 'Sun'].includes(p.weekday) && !HOLIDAYS.has(day) && m >= 570 && m < (EARLY.has(day) ? 780 : 960);
+  const time = now.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  return { open, time };
+}
+
+export function useWidth() {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}

@@ -1,0 +1,21 @@
+// Shared helper. The leading underscore keeps Vercel from serving this file.
+export const TICKER = /^[A-Z]{1,5}(\.[A-Z]{1,2})?$/;
+export async function finnhub(path, key) {
+  try {
+    const r = await fetch(`https://finnhub.io/api/v1${path}`, { headers: { 'X-Finnhub-Token': key }, signal: AbortSignal.timeout(8000) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+// Works for stocks and funds. Returns null when data is down and { found: false } for an unknown ticker.
+export async function company(ticker, key) {
+  const [quote, profile, metric] = await Promise.all([
+    finnhub(`/quote?symbol=${ticker}`, key), finnhub(`/stock/profile2?symbol=${ticker}`, key), finnhub(`/stock/metric?symbol=${ticker}&metric=all`, key),
+  ]);
+  if (!quote) return null;
+  if (!(quote.c > 0)) return { found: false };
+  let name = profile?.name;
+  if (!name) name = (await finnhub(`/search?q=${ticker}`, key))?.result?.find((x) => x.symbol === ticker)?.description || ticker;
+  const m = metric?.metric || {}, n = (x) => (Number.isFinite(x) ? x : null);
+  return { found: true, ticker, name, industry: profile?.finnhubIndustry || null, price: quote.c, changePercent: n(quote.dp), prevClose: n(quote.pc), dayLow: n(quote.l), dayHigh: n(quote.h), time: quote.t * 1000,
+    marketCapMillions: n(profile?.marketCapitalization), low52: n(m['52WeekLow']), high52: n(m['52WeekHigh']), pe: n(m.peTTM), dividendYield: n(m.dividendYieldIndicatedAnnual), beta: n(m.beta), revenueGrowthPercent: n(m.revenueGrowthTTMYoy), netMarginPercent: n(m.netProfitMarginTTM) };
+}
