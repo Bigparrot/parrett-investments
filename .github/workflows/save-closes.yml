@@ -1,9 +1,13 @@
 name: Save closing prices
-# Runs after the US market closes on weekdays. The second time is a backup and does nothing if the day is saved.
+# Runs after the US market closes on weekdays. GitHub can delay or skip a run, so the later times are
+# backups. They do nothing if the day is saved.
 on:
   schedule:
     - cron: '20 22 * * 1-5'
+    - cron: '47 23 * * 1-5'
     - cron: '20 0 * * 2-6'
+    - cron: '37 3 * * 2-6'
+    - cron: '13 9 * * 2-6'
   workflow_dispatch:
 permissions:
   contents: write
