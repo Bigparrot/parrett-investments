@@ -3,7 +3,7 @@ import { DEMO, usd, pct, tone } from './market.js';
 import { useDirectory, fromHash, link, valueLink } from './directory.js';
 import { useFacts } from './stock.jsx';
 import { Lookup } from './parts.jsx';
-import { YEARS, base, defaults, project, value, neededGrowth } from './model.js';
+import { YEARS, base, defaults, project, value, neededGrowth, odd } from './model.js';
 
 const FIELDS = [
   ['growth', 'Sales growth a year', -20, 60, 1, '%', 'How fast sales grow, on average, for five years.'],
@@ -26,7 +26,7 @@ function Field({ f: [k, label, min, max, step, unit, help], v, set }) {
 }
 
 function Model({ f, ticker, name }) {
-  const b = base(f), start = defaults(f);
+  const b = base(f), start = defaults(f), o = odd(f);
   const [a, setA] = useState(start);
   const set = (k, v) => setA((o) => ({ ...o, [k]: v }));
   const now = value(b.sales, a), gap = (now / f.price - 1) * 100, rows = project(b.sales, a), need = neededGrowth(b.sales, a, f.price) * 100;
@@ -34,13 +34,14 @@ function Model({ f, ticker, name }) {
   const gs = [-10, -5, 0, 5, 10].map((d) => a.growth + d), ms = [-5, 0, 5].map((d) => a.margin + d).filter((m) => m > 0);
   return (
     <>
+      {(o.growth || o.margin) && <p className="empty"><b>Check these figures first.</b> Finnhub reports {[o.growth && `sales growth of ${f.revenueGrowthPercent.toFixed(0)}%`, o.margin && `a profit margin of ${f.netMarginPercent.toFixed(0)}%`].filter(Boolean).join(' and ')} for {ticker}. Numbers this high often come from a merger, a one-time gain or a reporting quirk. The tool starts from {[o.growth && '5% growth', o.margin && 'a 10% margin'].filter(Boolean).join(' and ')} instead, so set your own from the company's results.</p>}
       <div className="model">
         <div className="fields"><h2>Your assumptions</h2>{FIELDS.map((x) => <Field key={x[0]} f={x} v={a[x[0]]} set={set} />)}
           <button className="btn alt" onClick={() => setA(start)}>Reset</button></div>
         <div className="result" aria-live="polite">
           <div className="figs"><p><b className="num">{usd(now)}</b> Value today on these assumptions</p><p><b className="num">{usd(f.price)}</b> Current price</p></div>
           <p className="thesis">{Math.abs(gap) < 5 ? 'These assumptions put the value close to the current price.' : <>These assumptions put the value <span className={tone(gap)}>{Math.abs(gap).toFixed(0)}% {gap > 0 ? 'above' : 'below'}</span> the current price.</>}</p>
-          <p><b>What the price assumes.</b> With your other inputs unchanged, sales would need to {need >= 0 ? 'grow' : 'shrink'} about {Math.abs(need).toFixed(0)}% a year for five years to justify {usd(f.price)}.{f.revenueGrowthPercent != null && ` Over the past year they ${f.revenueGrowthPercent >= 0 ? 'grew' : 'shrank'} ${Math.abs(f.revenueGrowthPercent).toFixed(0)}%.`}</p>
+          <p><b>What the price assumes.</b> With your other inputs unchanged, sales would need to {need >= 0 ? 'grow' : 'shrink'} about {Math.abs(need).toFixed(0)}% a year for five years to justify {usd(f.price)}.{f.revenueGrowthPercent != null && !o.growth && ` Over the past year they ${f.revenueGrowthPercent >= 0 ? 'grew' : 'shrank'} ${Math.abs(f.revenueGrowthPercent).toFixed(0)}%.`}</p>
           <p><b>If you buy at today's price</b> and these assumptions come true, the stock returns about <span className={'num ' + tone(yearly)}>{pct(yearly, 1)}</span> a year before dividends.</p>
           <h3>Year by year, per share</h3>
           <div className="scroll"><table><thead><tr><th>Year</th><th>Sales</th><th>Margin</th><th>Profit</th></tr></thead><tbody>{rows.map((r) => <tr key={r.year}><td>{r.year || 'Now'}</td><td className="num">{usd(r.sales)}</td><td className="num">{r.margin.toFixed(1)}%</td><td className="num">{usd(r.profit)}</td></tr>)}</tbody></table></div>
@@ -50,7 +51,6 @@ function Model({ f, ticker, name }) {
         <div className="scroll"><table className="sens"><thead><tr><th>Sales growth</th>{ms.map((m) => <th key={m}>{m.toFixed(1)}% margin</th>)}</tr></thead>
           <tbody>{gs.map((g) => <tr key={g}><td className="num">{g}% a year</td>{ms.map((m) => { const x = value(b.sales, { ...a, growth: g, margin: m }), c = (x / f.price - 1) * 100; return <td key={m} className="num" aria-current={g === a.growth && m === a.margin ? 'true' : undefined}>{usd(x)}<small className={tone(c)}>{pct(c, 0)} vs. price</small></td>; })}</tr>)}</tbody></table></div></div>
       {!b.profitable && <p className="empty">{name} is not profitable right now, so the margin here is a placeholder of {start.margin}% and not a company figure. Results for companies like this swing widely with small changes.</p>}
-      {(f.revenueGrowthPercent > 100 || f.netMarginPercent > 65) && <p className="empty">Finnhub reports sales growth of {(f.revenueGrowthPercent ?? 0).toFixed(0)}% and a profit margin of {(f.netMarginPercent ?? 0).toFixed(0)}% for {name}. Numbers this high often come from a merger, a one-time gain or a reporting quirk, so check the company's own results and set your own growth and margin.</p>}
       <p className="small">Sales per share are worked out from {ticker}'s price and valuation ratios on Finnhub over the past 12 months. The starting assumptions are simple defaults, not forecasts: growth is last year's rate held between 0% and 25%, and price to earnings is held between 10 and 25. The margin moves in even steps from today's to yours. Dividends, debt and cash are left out. This model suits banks, insurers and property companies less well. It is for learning and is not investment advice.</p>
     </>
   );

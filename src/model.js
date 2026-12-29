@@ -8,10 +8,13 @@ export function base(f) {
   const sales = profitable ? f.price / f.pe / (f.netMarginPercent / 100) : f.salesMultiple > 0 ? f.price / f.salesMultiple : null;
   return sales > 0 ? { sales, profitable } : null;
 }
+// Growth over 100% or a margin over 65% is usually a merger, a one-time gain or a reporting quirk.
+export const odd = (f) => ({ growth: f.revenueGrowthPercent > 100, margin: f.netMarginPercent > 65 });
 export function defaults(f) {
+  const o = odd(f);
   return {
-    growth: Math.round(clamp(f.revenueGrowthPercent ?? 5, 0, 25)),
-    margin: base(f)?.profitable ? clamp(Math.round(f.netMarginPercent * 2) / 2, 1, 60) : 10,
+    growth: o.growth ? 5 : Math.round(clamp(f.revenueGrowthPercent ?? 5, 0, 25)),
+    margin: base(f)?.profitable && !o.margin ? clamp(Math.round(f.netMarginPercent * 2) / 2, 1, 60) : 10,
     multiple: Math.round(clamp(f.pe > 0 ? f.pe : 20, 10, 25)), ret: 10, shares: 0, marginNow: f.netMarginPercent ?? 0,
   };
 }
