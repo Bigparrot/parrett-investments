@@ -6,6 +6,7 @@ import { finnhub, finnhubKey } from './_finnhub.js';
 import { MARKET, PICKS, WATCH } from '../src/data/symbols.js';
 
 const GROUPS = { main: [[...MARKET, ...PICKS], 180], watch: [WATCH, 600] };
+const lastGood = {}; // kept while this server stays warm, for when a refresh is refused
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default async function handler(req, res) {
@@ -25,6 +26,8 @@ export default async function handler(req, res) {
   const got = Object.keys(quotes).length;
   // An empty or partial answer is kept briefly, so visitors don't keep hitting the limit.
   res.setHeader('Cache-Control', got === symbols.length ? `s-maxage=${seconds}, stale-while-revalidate=${seconds}` : 's-maxage=45');
-  if (!got) return res.status(200).json({ quotes: {}, error: 'No quotes came back.' });
+  Object.assign(lastGood, quotes);
+  for (const s of symbols) if (!quotes[s] && lastGood[s]?.time > Date.now() - 36e5) quotes[s] = lastGood[s];
+  if (!Object.keys(quotes).length) return res.status(200).json({ quotes: {}, error: 'No quotes came back.' });
   res.status(200).json({ quotes });
 }

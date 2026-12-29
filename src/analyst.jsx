@@ -72,8 +72,11 @@ export function Analyst({ sub }) {
     if (wantRun.current === ticker) { wantRun.current = ''; run(ticker); }
     if (DEMO) return;
     const c = new AbortController();
-    askApi('stock', ticker, c.signal).then(setFacts, () => {});
-    return () => c.abort();
+    // The figures are a bonus above the brief, so a miss is retried quietly.
+    let timer;
+    const load = (tries) => askApi('stock', ticker, c.signal).then(setFacts, () => { if (tries && !c.signal.aborted) timer = setTimeout(load, 20000, tries - 1); });
+    load(3);
+    return () => { c.abort(); clearTimeout(timer); };
   }, [ticker]);
   useEffect(() => () => job.current?.abort(), []);
 

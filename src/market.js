@@ -32,13 +32,17 @@ export function useMarket() {
       }, 1500);
       return () => clearInterval(id);
     }
-    let stop = false;
+    // Every 3 minutes, sooner after a miss, and as soon as a tab that was in the background is opened.
+    let stop = false, timer, due = 0;
     const load = async () => {
+      clearTimeout(timer);
       if (document.hidden) return;
+      let wait = 180000;
       try {
         const got = await Promise.allSettled(['main', 'watch'].map((g) => fetch('/api/quotes?group=' + g).then((r) => (r.ok ? r.json() : Promise.reject()))));
         const quotes = Object.assign({}, ...got.map((x) => x.value?.quotes));
         if (!Object.keys(quotes).length) throw 0;
+        if (got.some((x) => !Object.keys(x.value?.quotes || {}).length)) wait = 60000;
         if (stop) return;
         setQ((old) => {
           const next = { ...old };
@@ -50,11 +54,13 @@ export function useMarket() {
           return next;
         });
         setMode('live');
-      } catch { if (!stop) setMode((m) => (m === 'live' ? 'stale' : 'close')); }
+      } catch { wait = 60000; if (!stop) setMode((m) => (m === 'demo' || m === 'close' ? 'close' : 'stale')); }
+      if (!stop) { due = Date.now() + wait; timer = setTimeout(load, wait); }
     };
+    const shown = () => { if (!document.hidden && Date.now() >= due) load(); };
     load();
-    const id = setInterval(load, 180000);
-    return () => { stop = true; clearInterval(id); };
+    document.addEventListener('visibilitychange', shown);
+    return () => { stop = true; clearTimeout(timer); document.removeEventListener('visibilitychange', shown); };
   }, []);
   return { q, mode };
 }
