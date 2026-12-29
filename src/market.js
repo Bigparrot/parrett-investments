@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CLOSES } from './data/closes.js';
+import { CLOSES, LAST_DAY, entryPrice } from './data/closes.js';
+export { entryPrice };
 import { STOCKS, PORTFOLIO } from './data/stocks.js';
 import { SYMBOLS, MARKET } from './data/symbols.js';
 
@@ -66,14 +67,13 @@ export function useMarket() {
 }
 
 export const MODE_TEXT = {
-  demo: 'Demo: prices move for show, starting from the Dec 28, 2026 close',
+  demo: 'Demo: prices move for show, starting from the ' + LAST_DAY + ' close',
   live: 'Prices from Finnhub, refreshed about every three minutes',
   stale: 'Live prices paused. Showing the last prices received',
-  close: 'Showing Dec 28, 2026 closing prices',
+  close: 'Showing ' + LAST_DAY + ' closing prices',
 };
 
-export const SHARES = Object.fromEntries(STOCKS.map((s) => [s.t, (PORTFOLIO.start * s.weight) / 100 / last(CLOSES[s.t])]));
-export const entryPrice = (t) => last(CLOSES[t]);
+export const SHARES = Object.fromEntries(STOCKS.map((s) => [s.t, (PORTFOLIO.start * s.weight) / 100 / entryPrice(s.t)]));
 export const totalValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].price, 0);
 
 export const usd = (n, d = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d });

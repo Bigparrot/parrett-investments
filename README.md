@@ -1,9 +1,9 @@
 # Parrett Investments
 
-React + Vite site with three Vercel API routes (`quotes`, `stock`, `analyze`). API keys stay on the server.
+React + Vite site with Vercel API routes in `api/` (`quotes`, `stock`, `news`, `analyze`, `health`). API keys stay on the server.
 
 - `npm install`, then `npm run demo` to see it with simulated price movement and no keys.
-- `npm run build` makes the live site. Without keys it shows the saved December 28, 2026 closes.
+- `npm run build` makes the live site. Without keys it shows the last saved closing prices.
 - `npm run build:demo` makes one standalone HTML file in `dist-demo/`.
 
 ## Go live
@@ -16,10 +16,18 @@ Vercel is connected to this repository and deploys `main` to https://parrett-inv
 `ParrettInvestments.html` is the original June 2026 version, kept for reference. It is not part of the build.
 
 ## Edit
-- Notes, weights, commentary and headlines: `src/data/stocks.js`. Change `status` from `Draft` to `Published` once you have rewritten a note.
+- Notes, weights and commentary: `src/data/stocks.js`. Change `status` from `Draft` to `Published` once you have rewritten a note.
 - LinkedIn, email and school: `PROFILE` at the bottom of the same file.
 - Changing a weight after launch changes the track record. Weights must add up to 100.
 - Ticker list: `public/tickers.json`, one security per line (ticker, name, sector, industry, exchange, size, type), largest first, from US exchange listing files read in December 2026. Refresh it now and then for new listings.
+
+## What updates by itself
+- Headlines: `/api/news`, from Finnhub, refreshed about every 30 minutes.
+- Closing prices: `.github/workflows/save-closes.yml` runs after each US trading day, adds the day to `src/data/closes.json` and redeploys the site. It reads the public site, so GitHub needs no API key. Runs are listed under Actions on GitHub, where "Save closing prices" can also be started by hand after 4:05 PM New York time. A day that is missed is left out of the charts.
+- The model portfolio is always measured from the December 28, 2026 close.
+
+## Valuation tool
+The math is in `src/model.js`: sales per share grow for five years, a margin turns them into profit, a price to earnings ratio turns that into a price, and the return you want brings it back to today.
 
 ## AI Analyst
 - Live site: Groq writes the brief from Finnhub price, key figures and headlines. Any ticker Finnhub prices will work, even one missing from the list.

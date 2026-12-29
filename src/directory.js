@@ -32,4 +32,6 @@ export function resolve(dir, text) {
   if (dir) { const hit = search(dir, text, 1)[0]; if (hit && text.trim().length > 3 && hit.name.toLowerCase().includes(text.trim().toLowerCase())) return hit.t; }
   return /^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(up) ? up : null;
 }
-export const link = (t) => '#analyst-' + t.toLowerCase().replaceAll('.', '-');
+const to = (page) => (t) => `#${page}-${t.toLowerCase().replaceAll('.', '-')}`;
+export const link = to('stock'), briefLink = to('analyst'), valueLink = to('valuation'), noteLink = to('research');
+export const fromHash = (sub) => (sub ? sub.toUpperCase().replaceAll('-', '.') : '');

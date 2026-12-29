@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { STOCKS, HEADLINES, PROFILE } from './data/stocks.js';
+import { STOCKS, PROFILE } from './data/stocks.js';
 import { useMarket, useClock, MODE_TEXT } from './market.js';
 import { Price, Change } from './parts.jsx';
 import { Home, Research, Portfolio, Macro, About } from './pages.jsx';
 import { Markets } from './markets.jsx';
 import { Analyst } from './analyst.jsx';
+import { Stock } from './stock.jsx';
+import { Valuation } from './valuation.jsx';
+import { useNews } from './news.jsx';
 import { INDEXES, MARKET_SECTORS } from './data/symbols.js';
-import { link } from './directory.js';
+import { link, fromHash } from './directory.js';
 
-const PAGES = [['home', 'Home', Home], ['markets', 'Markets', Markets], ['research', 'Research', Research], ['portfolio', 'Portfolio', Portfolio], ['analyst', 'AI Analyst', Analyst], ['macro', 'Macro', Macro], ['about', 'About', About]];
+const PAGES = [['home', 'Home', Home], ['markets', 'Markets', Markets], ['research', 'Research', Research], ['portfolio', 'Portfolio', Portfolio], ['analyst', 'AI Analyst', Analyst], ['valuation', 'Valuation', Valuation], ['macro', 'Macro', Macro], ['about', 'About', About], ['stock', '', Stock]];
 const parse = () => { const [page, ...rest] = location.hash.slice(1).split('-'); return PAGES.some((p) => p[0] === page) ? { page, sub: rest.join('-') } : { page: 'home', sub: '' }; };
 
 function Clock() {
@@ -23,7 +26,9 @@ function Tape({ q }) {
 }
 
 function News() {
-  const run = (hide) => <div className="run" aria-hidden={hide || undefined}>{HEADLINES.map(([t, h]) => <a key={t} href={`#research-${t.toLowerCase()}`} tabIndex={hide ? -1 : undefined}><b>{t}</b> {h}</a>)}</div>;
+  const { items } = useNews();
+  if (!items?.length) return null;
+  const run = (hide) => <div className="run" aria-hidden={hide || undefined}>{items.map((n) => <a key={n.url} href={n.url} target="_blank" rel="noreferrer" tabIndex={hide ? -1 : undefined}><b>{n.ticker}</b> {n.headline}{n.source && <small>{n.source}</small>}</a>)}</div>;
   return <div className="tape news" aria-label="Recent company headlines">{run(false)}{run(true)}</div>;
 }
 
@@ -31,16 +36,20 @@ export default function App() {
   const [route, setRoute] = useState(parse);
   const { q, mode } = useMarket();
   useEffect(() => {
-    const f = () => { const r = parse(); setRoute(r); if (!r.sub) scrollTo(0, 0); };
+    const f = () => { const r = parse(); setRoute(r); if (!r.sub || r.page === 'stock') scrollTo(0, 0); };
     addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
   }, []);
+  useEffect(() => {
+    const p = PAGES.find((x) => x[0] === route.page), t = ['stock', 'analyst', 'valuation'].includes(route.page) && fromHash(route.sub);
+    document.title = [t, route.page !== 'home' && p[1], 'Parrett Investments'].filter(Boolean).join(' | ');
+  }, [route]);
   const Page = PAGES.find((p) => p[0] === route.page)[2];
   return (
     <>
       <Tape q={q} />
       <header>
         <a className="brand" href="#home">Parrett Investments</a>
-        <nav aria-label="Main">{PAGES.slice(1).map(([id, l]) => <a key={id} href={'#' + id} aria-current={route.page === id ? 'page' : undefined}>{l}</a>)}</nav>
+        <nav aria-label="Main">{PAGES.slice(1).filter((p) => p[1]).map(([id, l]) => <a key={id} href={'#' + id} aria-current={route.page === id ? 'page' : undefined}>{l}</a>)}</nav>
         <Clock />
       </header>
       {route.page === 'home' && <News />}

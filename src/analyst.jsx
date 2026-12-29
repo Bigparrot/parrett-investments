@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { byTicker, PROFILE } from './data/stocks.js';
 import { DEMO, usd, pct, tone } from './market.js';
 import { Lookup } from './parts.jsx';
-import { useDirectory, link, SIZES } from './directory.js';
+import { useDirectory, link, briefLink, valueLink, fromHash, SIZES } from './directory.js';
 
 const LISTS = ['bull', 'bear', 'catalysts'];
 const check = (b) => { if (!b?.summary || !b.thesis || !b.risk || !b.verdict) throw new Error('The brief came back incomplete. Try again.'); for (const f of LISTS) b[f] = [].concat(b[f] ?? []).map(String); return b; };
@@ -26,27 +26,28 @@ name (string), price (string with its date, or ""), latest (string, latest resul
 }
 const REASON = { not_granted: 'The page needs your permission to ask Claude. Select Analyze again and allow it.', rate_limited: 'Claude is at its limit right now. Try again in a few minutes.' };
 
-async function askApi(path, ticker, signal) {
-  const r = await fetch(`/api/${path}?ticker=${encodeURIComponent(ticker)}`, { signal });
+export async function askApi(path, ticker, signal) {
+  const r = await fetch(`/api/${path}` + (ticker ? `?ticker=${encodeURIComponent(ticker)}` : ''), { signal });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'The analyst could not be reached. Try again.');
   return j;
 }
 
-function Facts({ f }) {
+export function Facts({ f, brief }) {
   const cap = f.marketCapMillions, items = [
     ['Price', usd(f.price)], ['Today', f.changePercent != null && <span className={tone(f.changePercent)}>{pct(f.changePercent)}</span>],
     ['Market value', cap > 0 && (cap >= 1e6 ? `$${(cap / 1e6).toFixed(2)} trillion` : cap >= 1e3 ? `$${(cap / 1e3).toFixed(1)} billion` : `$${cap.toFixed(0)} million`)],
     ['52-week range', f.low52 != null && f.high52 != null && `${usd(f.low52)} to ${usd(f.high52)}`],
     ['Price to earnings', f.pe != null && f.pe.toFixed(1)], ['Dividend yield', f.dividendYield != null && f.dividendYield.toFixed(2) + '%']];
-  return <dl className="facts">{items.filter((x) => x[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>;
+  if (brief && !items.slice(2).some((x) => x[1])) return null;
+  return <dl className="facts">{items.slice(brief ? 2 : 0).filter((x) => x[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>;
 }
 
 const TRY = ['AAPL', 'WMT', 'JPM', 'TSLA', 'VOO'];
 
 export function Analyst({ sub }) {
   const { dir } = useDirectory();
-  const ticker = sub ? sub.toUpperCase().replaceAll('-', '.') : '';
+  const ticker = fromHash(sub);
   const known = dir?.map.get(ticker), note = byTicker[ticker];
   const [input, setInput] = useState(ticker), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const [out, setOut] = useState(null), [facts, setFacts] = useState(null);
@@ -80,7 +81,7 @@ export function Analyst({ sub }) {
   }, [ticker]);
   useEffect(() => () => job.current?.abort(), []);
 
-  const go = (t) => { if (t === ticker) return run(t); wantRun.current = t; location.hash = link(t); };
+  const go = (t) => { if (t === ticker) return run(t); wantRun.current = t; location.hash = briefLink(t); };
   const b = out?.brief, name = known?.name || out?.name || facts?.name || ticker;
   return (
     <section className="band">
@@ -93,6 +94,7 @@ export function Analyst({ sub }) {
           {known && <p className="small">{[known.kind === 'Stock' ? '' : known.kind, known.sector, known.industry, SIZES[known.size] && SIZES[known.size] + ' size company', known.ex].filter(Boolean).join(', ')}</p>}
           {note && <p className="small">{note.weight ? `In the model portfolio at ${note.weight}%.` : 'On the watchlist.'} <a href={`#research-${ticker.toLowerCase()}`}>Read the note by {PROFILE.name}</a></p>}</div>
         {facts && <Facts f={facts} />}
+        <p className="links"><a href={link(ticker)}>Open the {ticker} page</a><a href={valueLink(ticker)}>Value {ticker}</a></p>
         {!b && !busy && !err && <p><button className="btn" onClick={() => run(ticker)}>Write the brief</button></p>}
         {busy && <p className="wait"><i />{DEMO ? 'Searching the web and writing the brief' : 'Reading the latest data and writing the brief'}</p>}
         {err && <p className="empty" role="alert">{err}</p>}

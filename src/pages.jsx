@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { link } from './directory.js';
+import { link, valueLink } from './directory.js';
 import { STOCKS, NOTES, WATCHLIST, GROUPS, SECTORS, POSTS, PORTFOLIO, PROFILE, byTicker } from './data/stocks.js';
 import { SHARES, entryPrice, totalValue, usd, pct, tone, DEMO, MODE_TEXT } from './market.js';
 import { MarketBoard } from './markets.jsx';
@@ -28,8 +28,8 @@ export function Home({ q, mode }) {
         <h2 className="big">The stocks we picked</h2>
         <div className="secs">{Object.entries(GROUPS).map(([k, s]) => (
           <div key={k}><h3><i style={{ background: s.color }} />{s.name}</h3><p>{s.view}</p>
-            <ul>{STOCKS.filter((x) => SECTORS[x.sector].group === k).map((x) => <li key={x.t}><a href={`#research-${x.t.toLowerCase()}`}><b>{x.t}</b><Spark t={x.t} price={q[x.t].price} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>))}
-          <div><h3>Watchlist</h3><p>Written up, but not in the model portfolio.</p><p className="wl">{WATCHLIST.map((x) => <a key={x.t} href={`#research-${x.t.toLowerCase()}`}>{x.t}</a>)}</p></div></div>
+            <ul>{STOCKS.filter((x) => SECTORS[x.sector].group === k).map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><Spark t={x.t} price={q[x.t].price} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>))}
+          <div><h3>Watchlist</h3><p>Written up, but not in the model portfolio.</p><p className="wl">{WATCHLIST.map((x) => <a key={x.t} href={link(x.t)}>{x.t}</a>)}</p></div></div>
       </section>
       <section className="band panel rise">
         <div className="split"><h2 className="big">Model portfolio</h2><p className="val"><b className="num">{usd(total, 0)}</b> <span className={'num ' + tone(ret)}>{pct(ret)} since {PORTFOLIO.inception}</span></p></div>
@@ -40,6 +40,21 @@ export function Home({ q, mode }) {
         <h2 className="big">Latest commentary</h2>
         <div className="posts">{POSTS.map((p) => <a key={p.id} href={`#macro-${p.id}`}><span className="meta">{p.date} <Draft s={p.status} /></span><h3>{p.title}</h3><p>{p.body[0]}</p></a>)}</div>
       </section>
+    </>
+  );
+}
+
+export function NoteBody({ s }) {
+  return (
+    <>
+        <p className="meta">{PROFILE.name}, {s.date} <Draft s={s.status} /> {s.weight ? `${s.tier} position, ${s.weight}% of the model portfolio` : 'Watchlist, not in the model portfolio'}</p>
+        <p className="thesis">{s.thesis}</p>
+        <div className="cases">
+          <div><h3>Latest results</h3><p>{s.latest} <a href={s.src} target="_blank" rel="noreferrer">Source</a></p></div>
+          <div><h3 className="up">The case for it</h3><ul>{s.bull.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          <div><h3 className="down">The case against it</h3><ul>{s.bear.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        </div>
+        <p className="watch"><b>What to watch</b> {s.watch}</p>
     </>
   );
 }
@@ -56,14 +71,8 @@ function Note({ s, v, open, onToggle }) {
         <svg className="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button></h2>
       <div className="fold" id={'b-' + s.t} data-open={open} inert={!open}><div><div className="body">
-        <p className="meta">{PROFILE.name}, {s.date} <Draft s={s.status} /> {s.weight ? `${s.tier} position, ${s.weight}% of the model portfolio` : 'Watchlist, not in the model portfolio'}</p>
-        <p className="thesis">{s.thesis}</p>
-        <div className="cases">
-          <div><h3>Latest results</h3><p>{s.latest} <a href={s.src} target="_blank" rel="noreferrer">Source</a></p></div>
-          <div><h3 className="up">The case for it</h3><ul>{s.bull.map((x) => <li key={x}>{x}</li>)}</ul></div>
-          <div><h3 className="down">The case against it</h3><ul>{s.bear.map((x) => <li key={x}>{x}</li>)}</ul></div>
-        </div>
-        <p className="watch"><b>What to watch</b> {s.watch}</p>
+        <NoteBody s={s} />
+        <p className="links"><a href={link(s.t)}>Open the {s.t} page</a><a href={valueLink(s.t)}>Value {s.t}</a></p>
       </div></div></div>
     </article>
   );
@@ -111,7 +120,7 @@ export function Portfolio({ q, mode }) {
           <p><b className="num">{usd(PORTFOLIO.start, 0)}</b> Hypothetical start</p>
         </div>
         <Allocation />
-        <p className="small">The portfolio starts at the December 28, 2026 close, with no earlier results claimed. It is hypothetical and leaves out dividends, taxes and trading costs. {MODE_TEXT[mode]}.</p>
+        <p className="small">The portfolio starts at the {PORTFOLIO.inception} close, with no earlier results claimed. It is hypothetical and leaves out dividends, taxes and trading costs. {MODE_TEXT[mode]}.</p>
       </section>
       <section className="band panel">
         <div className="tools">
@@ -121,9 +130,9 @@ export function Portfolio({ q, mode }) {
         </div>
         {view === 'table' ? (
           <div className="scroll"><table><thead><tr><th>Stock</th><th className="opt">30 sessions</th><th>Price</th><th className="opt">Entry</th><th>Return</th><th className="opt">Value</th><th>Weight</th></tr></thead>
-            <tbody>{rows.map(({ s, v, value, now, ret }) => <tr key={s.t}><td><a href={`#research-${s.t.toLowerCase()}`}><b>{s.t}</b></a><small>{s.name}</small></td><td className="opt"><Spark t={s.t} price={v.price} /></td><td><Price v={v} /></td><td className="opt num">{usd(entryPrice(s.t))}</td><td className={'num ' + tone(ret)}>{pct(ret)}</td><td className="opt num">{usd(value, 0)}</td><td className="num">{now.toFixed(1)}%</td></tr>)}</tbody></table></div>
+            <tbody>{rows.map(({ s, v, value, now, ret }) => <tr key={s.t}><td><a href={link(s.t)}><b>{s.t}</b></a><small>{s.name}</small></td><td className="opt"><Spark t={s.t} price={v.price} /></td><td><Price v={v} /></td><td className="opt num">{usd(entryPrice(s.t))}</td><td className={'num ' + tone(ret)}>{pct(ret)}</td><td className="opt num">{usd(value, 0)}</td><td className="num">{now.toFixed(1)}%</td></tr>)}</tbody></table></div>
         ) : (
-          <div className="cards">{rows.map(({ s, v, now, ret }) => <a key={s.t} href={`#research-${s.t.toLowerCase()}`}><span><b>{s.t}</b><small>{s.name}</small></span><Spark t={s.t} price={v.price} w={200} h={52} /><span className="row"><Price v={v} /><span className={'num ' + tone(ret)}>{pct(ret)}</span></span><small>{now.toFixed(1)}% of portfolio{s.tier === 'Speculative' ? ', speculative' : ''}</small></a>)}</div>
+          <div className="cards">{rows.map(({ s, v, now, ret }) => <a key={s.t} href={link(s.t)}><span><b>{s.t}</b><small>{s.name}</small></span><Spark t={s.t} price={v.price} w={200} h={52} /><span className="row"><Price v={v} /><span className={'num ' + tone(ret)}>{pct(ret)}</span></span><small>{now.toFixed(1)}% of portfolio{s.tier === 'Speculative' ? ', speculative' : ''}</small></a>)}</div>
         )}
       </section>
     </>

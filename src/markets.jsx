@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { INDEXES, MARKET_SECTORS } from './data/symbols.js';
-import { CLOSES } from './data/closes.js';
+import { CLOSES, SINCE } from './data/closes.js';
 import { Price, Change, Spark, Select } from './parts.jsx';
 import { useDirectory, search, link, SIZES } from './directory.js';
 import { MODE_TEXT, pct, tone } from './market.js';
@@ -11,8 +11,8 @@ export function MarketBoard({ q }) {
   return (
     <div className="board">
       <ul className="idx">{INDEXES.map(([t, n]) => <li key={t}><a href={link(t)}><span>{n}<small>{t}</small></span><Spark t={t} price={q[t].price} w={92} h={34} /><span className="pr"><Price v={q[t]} /><Change v={q[t]} /></span></a></li>)}</ul>
-      <ul className="bars" aria-label="Sector change since November 13">{rows.map((r) => <li key={r.t}><a href={link(r.t)}><span>{r.name}</span><i><b className={tone(r.ch) === 'up' ? 'pos' : 'neg'} style={{ width: (Math.abs(r.ch) / max) * 50 + '%' }} /></i><em className={'num ' + tone(r.ch)}>{pct(r.ch, 1)}</em></a></li>)}</ul>
-      <p className="small">Bars show the change since November 13. Index prices are for the fund that tracks each index.</p>
+      <ul className="bars" aria-label={`Sector change since ${SINCE}`}>{rows.map((r) => <li key={r.t}><a href={link(r.t)}><span>{r.name}</span><i><b className={tone(r.ch) === 'up' ? 'pos' : 'neg'} style={{ width: (Math.abs(r.ch) / max) * 50 + '%' }} /></i><em className={'num ' + tone(r.ch)}>{pct(r.ch, 1)}</em></a></li>)}</ul>
+      <p className="small">Bars show the change since the {SINCE} close. Index prices are for the fund that tracks each index.</p>
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function Markets({ q, mode }) {
           <p aria-live="polite">{rows.length.toLocaleString()} {rows.length === 1 ? 'match' : 'matches'}</p>
           {rows.length > 0 && <ul className="dir">{rows.slice(0, n).map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><span>{x.name}<small>{x.kind === 'Stock' ? [x.sector, SIZES[x.size] && SIZES[x.size] + ' size'].filter(Boolean).join(', ') || x.ex : x.kind}</small></span><em>{x.ex}</em></a></li>)}</ul>}
           {rows.length > n && <button className="btn alt" onClick={() => setN(n + 80)}>Show more</button>}
-          <p className="small">Listings, sectors and company sizes come from US exchange listing files read in December 2026. A brand new listing can still be looked up by typing its ticker in the AI Analyst.</p></>}
+          <p className="small">Listings, sectors and company sizes come from US exchange listing files read in December 2026. A brand new listing can still be looked up by typing its ticker in the lookup box on the home page.</p></>}
       </section>
     </>
   );

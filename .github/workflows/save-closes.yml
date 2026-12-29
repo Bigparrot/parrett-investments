@@ -1,0 +1,25 @@
+name: Save closing prices
+# Runs after the US market closes on weekdays. The second time is a backup and does nothing if the day is saved.
+on:
+  schedule:
+    - cron: '20 22 * * 1-5'
+    - cron: '20 0 * * 2-6'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: save-closes
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: node scripts/save-closes.mjs
+      - run: |
+          git diff --quiet src/data/closes.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Save closing prices" src/data/closes.json
+          git pull --rebase origin main
+          git push origin HEAD:main

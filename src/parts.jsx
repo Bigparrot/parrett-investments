@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CLOSES, DATES } from './data/closes.js';
+import { CLOSES, DATES, SINCE, LAST_DAY } from './data/closes.js';
 import { STOCKS, SECTORS, GROUPS } from './data/stocks.js';
 import { MARKET_SECTORS } from './data/symbols.js';
 import { search, useDirectory, link, resolve } from './directory.js';
@@ -11,7 +11,7 @@ export function Price({ v, d }) {
 export const Change = ({ v }) => { const c = (v.price / v.prev - 1) * 100; return <span className={'num ' + tone(c)}>{pct(c)}</span>; };
 
 export function Spark({ t, price, w = 104, h = 32 }) {
-  const a = [...CLOSES[t], price], lo = Math.min(...a), hi = Math.max(...a);
+  const a = [...CLOSES[t].slice(-30), price], lo = Math.min(...a), hi = Math.max(...a);
   const pts = a.map((y, i) => `${((i / (a.length - 1)) * (w - 4) + 2).toFixed(1)},${(h - 3 - ((y - lo) / (hi - lo || 1)) * (h - 6)).toFixed(1)}`);
   const up = price >= a[0];
   return (
@@ -26,7 +26,7 @@ const SETS = {
   picks: { label: 'Model portfolio', first: 'META', items: STOCKS.map((s) => ({ t: s.t, name: s.name, color: SECTORS[s.sector].color })) },
 };
 
-// Closing prices indexed to Nov 13, for the market's sectors or the model portfolio.
+// Closing prices indexed to the first day shown, for the market's sectors or the model portfolio.
 export function CoverageChart() {
   const [set, setSet] = useState('market');
   const [sel, setSel] = useState('SPY');
@@ -42,16 +42,16 @@ export function CoverageChart() {
   const cur = all.find((a) => a.s.t === sel), color = cur.s.color;
   const i = hover ?? DATES.length - 1;
   const ticks = []; for (let v = lo; v <= hi; v += 10) ticks.push(v);
-  const xt = [0, 10, 20, 29];
+  const xt = [0, 1, 2, 3].map((k) => Math.round((k / 3) * (DATES.length - 1)));
   return (
     <figure className="cov">
       <figcaption>
-        <div><h2>Price change since November 13</h2><p>Closing prices through December 28. Sectors are shown by the fund that tracks each one.</p></div>
+        <div><h2>Price change since {SINCE}</h2><p>Closing prices through {LAST_DAY}. Sectors are shown by the fund that tracks each one.</p></div>
         <div className="seg" role="group" aria-label="What to chart">{Object.entries(SETS).map(([k, v]) => <button key={k} aria-pressed={set === k} onClick={() => { setSet(k); setSel(v.first); }}>{v.label}</button>)}</div>
         <p className="read"><b style={{ color }}>{cur.s.name}</b> <span>{DATES[i]}</span> <b className="num">{usd(CLOSES[sel][i])}</b> <b className={'num ' + tone(cur.y[i])}>{pct(cur.y[i], 1)}</b></p>
       </figcaption>
       <div ref={ref} className="plot" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(DATES.length - 1, Math.round(((e.clientX - r.left - L) / (w - L - R)) * (DATES.length - 1))))); }} onPointerLeave={() => setHover(null)}>
-        {w > 0 && <svg width={w} height={h} role="img" aria-label={`Line chart of ${items.length} lines since November 13. ${cur.s.name} is ${pct(cur.y.at(-1), 1)}.`}>
+        {w > 0 && <svg width={w} height={h} role="img" aria-label={`Line chart of ${items.length} lines since ${SINCE}. ${cur.s.name} is ${pct(cur.y.at(-1), 1)}.`}>
           {ticks.map((v) => <g key={v}><line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} stroke="var(--line)" strokeWidth={v ? 1 : 2} /><text x={L - 8} y={Y(v) + 4} textAnchor="end">{v > 0 ? '+' : v < 0 ? '−' : ''}{Math.abs(v)}%</text></g>)}
           {xt.map((k) => <text key={k} x={X(k)} y={h - 8} textAnchor={k === 0 ? 'start' : 'middle'}>{DATES[k]}</text>)}
           {all.filter((a) => a.s.t !== sel).map((a) => <path key={a.s.t} d={path(a.y)} fill="none" stroke="#3a4d59" strokeWidth="1.2" />)}
@@ -78,7 +78,7 @@ export function Allocation() {
     <div className="alloc">
       {sums.map((s) => (
         <div key={s.k} style={{ flexGrow: s.w, flexBasis: 0 }}>
-          <div className="blocks">{STOCKS.filter((x) => SECTORS[x.sector].group === s.k).sort((a, b) => b.weight - a.weight).map((x) => <a key={x.t} href={`#research-${x.t.toLowerCase()}`} title={`${x.name}, ${x.weight}%`} aria-label={`${x.name}, ${x.weight}%`} style={{ flexGrow: x.weight, background: s.color }}><span>{x.t}</span></a>)}</div>
+          <div className="blocks">{STOCKS.filter((x) => SECTORS[x.sector].group === s.k).sort((a, b) => b.weight - a.weight).map((x) => <a key={x.t} href={link(x.t)} title={`${x.name}, ${x.weight}%`} aria-label={`${x.name}, ${x.weight}%`} style={{ flexGrow: x.weight, background: s.color }}><span>{x.t}</span></a>)}</div>
           <p><b>{s.w}%</b> {s.name}</p>
         </div>
       ))}
@@ -87,7 +87,7 @@ export function Allocation() {
 }
 
 // Finds any US-listed stock or fund by ticker or name.
-export function Lookup({ id, value, onChange, onPick, button = 'Look up', busy }) {
+export function Lookup({ id, value, onChange, onPick, button = 'Look up', busy, label = 'Ticker or company name' }) {
   const { dir, failed } = useDirectory();
   const [show, setShow] = useState(false), [err, setErr] = useState('');
   const hits = show ? search(dir, value, 7) : [];
@@ -95,7 +95,7 @@ export function Lookup({ id, value, onChange, onPick, button = 'Look up', busy }
   return (
     <form className="ask" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShow(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setShow(false); }}
       onSubmit={(e) => { e.preventDefault(); if (busy) return; const t = resolve(dir, value); if (t) pick(t); else setErr('No match. Try a ticker such as AAPL, or a company name.'); }}>
-      <label className="sel" htmlFor={id}><span>Ticker or company name</span><input id={id} value={value} autoComplete="off" spellCheck="false" placeholder="AAPL, Walmart, VOO" onFocus={() => setShow(true)} onChange={(e) => { onChange(e.target.value); setShow(true); setErr(''); }} /></label>
+      <label className="sel" htmlFor={id}><span>{label}</span><input id={id} value={value} autoComplete="off" spellCheck="false" placeholder="AAPL, Walmart, VOO" onFocus={() => setShow(true)} onChange={(e) => { onChange(e.target.value); setShow(true); setErr(''); }} /></label>
       <button className="btn" disabled={busy}>{button}</button>
       {hits.length > 0 && <ul className="hits">{hits.map((x) => <li key={x.t}><button type="button" onClick={() => pick(x.t)}><b>{x.t}</b><span>{x.name}</span><small>{x.kind === 'Stock' ? x.ex : x.kind}</small></button></li>)}</ul>}
       {(err || failed) && <p className="small" role="alert">{err || 'The company list did not load, so type an exact ticker.'}</p>}
