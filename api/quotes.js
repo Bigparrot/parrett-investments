@@ -3,18 +3,19 @@
 // Finnhub's free plan allows about 60 calls a minute, so symbols go out in small batches and the
 // answer is cached for every visitor: 3 minutes for main, 10 minutes for slow.
 import { finnhub, finnhubKey } from './_finnhub.js';
+import { read, save } from './_store.js';
 import { INDEXES, MARKET_SECTORS, PICKS, WATCH } from '../src/data/symbols.js';
 
 const GROUPS = { main: [[...INDEXES.map((x) => x[0]), ...PICKS], 180], slow: [[...MARKET_SECTORS.map((x) => x[0]), ...WATCH], 600] };
-const lastGood = {}; // kept while this server stays warm
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET.' });
-  const [symbols, seconds] = GROUPS[req.query.group] || GROUPS.main;
+  const group = GROUPS[req.query.group] ? req.query.group : 'main', [symbols, seconds] = GROUPS[group];
   const key = finnhubKey();
   if (!key) return res.status(503).json({ error: 'FINNHUB_API_KEY is not set.' });
 
+  const lastGood = (await read('quotes-' + group)) || {};
   const quotes = {}, now = Date.now(), old = (s, ms) => !(lastGood[s]?.at > now - ms);
   // Only ask for prices that aren't already recent here, whichever region or job is calling.
   const due = symbols.filter((s) => old(s, seconds * 900));
@@ -25,8 +26,9 @@ export default async function handler(req, res) {
     // If a whole batch fails, the limit is probably used up, so stop rather than spend more of it.
     if (batch.every(([, q]) => !q)) break;
   }
+  if (due.some((s) => lastGood[s]?.at === now)) await save('quotes-' + group, lastGood);
   const full = !symbols.some((s) => old(s, seconds * 1000));
-  for (const s of symbols) if (!old(s, 36e5)) quotes[s] = lastGood[s].quote;
+  for (const s of symbols) if (!old(s, 864e5)) quotes[s] = lastGood[s].quote;
   // An empty or partial answer is kept briefly, so visitors don't keep hitting the limit.
   res.setHeader('Cache-Control', full ? `s-maxage=${seconds}, stale-while-revalidate=3600` : 's-maxage=45');
   if (!Object.keys(quotes).length) return res.status(200).json({ quotes: {}, error: 'No quotes came back.' });

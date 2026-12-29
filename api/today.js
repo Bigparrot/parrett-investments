@@ -1,6 +1,7 @@
 // GET /api/today -> { brief, news } for the home page.
 // brief: a short AI summary of the market from live prices and headlines, rewritten about every 30 minutes.
 import { finnhub, finnhubKey, groqKey } from './_finnhub.js';
+import { read, save } from './_store.js';
 import { NOTES } from '../src/data/stocks.js';
 import { INDEXES, MARKET_SECTORS } from '../src/data/symbols.js';
 
@@ -24,10 +25,10 @@ Reply with one JSON object: headline (string, at most 12 words), summary (string
 watch (array of 2 short strings: stories from the headlines that investors are following).`;
 
 async function brief(key, news) {
-  const read = async () => Object.assign({}, ...(await Promise.all(['main', 'slow'].map((g) => fetch(`${SITE}/api/quotes?group=${g}`, { signal: AbortSignal.timeout(9000) }).then((r) => r.json()).catch(() => ({}))))).map((x) => x.quotes));
-  let q = await read();
+  const prices = async () => Object.assign({}, ...(await Promise.all(['main', 'slow'].map((g) => fetch(`${SITE}/api/quotes?group=${g}`, { signal: AbortSignal.timeout(9000) }).then((r) => r.json()).catch(() => ({}))))).map((x) => x.quotes));
+  let q = await prices();
   // An older saved answer means a refresh has just started, so read it again.
-  if (q.SPY && Date.now() - q.SPY.time > 6e5) { await new Promise((r) => setTimeout(r, 4000)); const again = await read(); if (again.SPY) q = again; }
+  if (q.SPY && Date.now() - q.SPY.time > 6e5) { await new Promise((r) => setTimeout(r, 4000)); const again = await prices(); if (again.SPY) q = again; }
   const row = ([t, name]) => q[t] && `${name}: ${((q[t].price / q[t].prevClose - 1) * 100).toFixed(2)}%`;
   if (!q.SPY) return null;
   const et = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -48,8 +49,12 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET.' });
   const fk = finnhubKey(), gk = groqKey();
   if (!fk) return res.status(503).json({ error: 'News is not connected yet.' });
+  const kept = await read('today');
+  if (kept && Date.now() - kept.brief.time < 27e5) { res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=1800'); return res.status(200).json(kept); }
   const news = tidy(await finnhub('/news?category=general', fk));
   const b = gk ? await brief(gk, news) : null;
+  if (b && news.length) await save('today', { brief: b, news: news.slice(0, 8) }, 7200);
+  else if (kept) { res.setHeader('Cache-Control', 's-maxage=60'); return res.status(200).json(kept); }
   res.setHeader('Cache-Control', b && news.length ? 's-maxage=1800, stale-while-revalidate=1800' : 's-maxage=60');
   res.status(200).json({ brief: b, news: news.slice(0, 8) });
 }

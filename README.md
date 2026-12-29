@@ -22,6 +22,7 @@ Vercel is connected to this repository and deploys `main` to https://parrett-inv
 - Ticker list: `public/tickers.json`, one security per line (ticker, name, sector, industry, exchange, size, type), largest first, from US exchange listing files read in December 2026. Refresh it now and then for new listings.
 
 ## What updates by itself
+Prices, news and briefs are kept in Vercel's runtime cache (`api/_store.js`), which every visitor shares and which outlives a redeploy.
 - Headlines: `/api/news`, from Finnhub, refreshed about every 30 minutes.
 - Market brief and general news: `/api/today`, refreshed about every 30 minutes. Earnings dates: `/api/earnings`, every 6 hours. Groq writes the brief from live prices and the headlines shown beside it.
 - The portfolio chart against the S&P 500 appears by itself after five trading days.

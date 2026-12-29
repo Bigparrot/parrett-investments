@@ -12,9 +12,10 @@ const snapshot = () => Object.fromEntries(SYMBOLS.map((t) => [t, { price: last(A
 const WILD = new Set(STOCKS.filter((s) => s.tier === 'Speculative').map((s) => s.t)), CALM = new Set(MARKET);
 
 // mode: "demo" (simulated movement), "live" (Finnhub through /api/quotes) or "close" (last saved closes)
+let booting = !DEMO; // until the first answer about live prices
 export function useMarket() {
   const [q, setQ] = useState(snapshot);
-  const [mode, setMode] = useState(DEMO ? 'demo' : 'close');
+  const [mode, setMode] = useState(DEMO ? 'demo' : 'loading');
   useEffect(() => {
     if (DEMO) {
       const id = setInterval(() => {
@@ -42,6 +43,7 @@ export function useMarket() {
       let wait = 180000;
       try {
         const got = await Promise.allSettled(['main', 'slow'].map((g) => fetch('/api/quotes?group=' + g).then((r) => (r.ok ? r.json() : Promise.reject()))));
+        booting = false;
         const quotes = Object.assign({}, ...got.map((x) => x.value?.quotes));
         if (!Object.keys(quotes).length) throw 0;
         if (got.some((x) => !Object.keys(x.value?.quotes || {}).length)) wait = 60000;
@@ -59,7 +61,7 @@ export function useMarket() {
           return next;
         });
         setMode('live');
-      } catch { wait = 60000; if (!stop) setMode((m) => (m === 'demo' || m === 'close' ? 'close' : 'stale')); }
+      } catch { wait = 30000; if (!stop) setMode((m) => (m === 'live' || m === 'stale' ? 'stale' : 'close')); }
       if (!stop) { due = Date.now() + wait; timer = setTimeout(load, wait); }
     };
     const shown = () => { if (!document.hidden && Date.now() >= due) load(); };
@@ -71,6 +73,7 @@ export function useMarket() {
 }
 
 export const MODE_TEXT = {
+  loading: 'Loading live prices',
   demo: 'Demo: prices move for show, starting from the ' + LAST_DAY + ' close',
   live: 'Live prices from Finnhub, refreshed every few minutes',
   stale: 'Live prices paused. Showing the last prices received',
@@ -113,6 +116,7 @@ const clockTime = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: '
 export function session(q) {
   const s = q.SPY;
   if (DEMO) return { word: 'Today', stamp: 'Demo prices' };
+  if (!s.live && booting) return { word: 'Today', stamp: 'Loading live prices' };
   if (!s.live) return { word: 'Latest close', stamp: LAST_DAY };
   const name = new Date(s.time).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long' });
   if (s.day !== nyDay(Date.now())) return { word: name, stamp: `${name}'s close` };

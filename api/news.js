@@ -1,6 +1,7 @@
 // GET /api/news              -> recent headlines for part of the model portfolio
 // GET /api/news?ticker=AAPL  -> recent headlines for one stock or fund
 import { TICKER, finnhub, finnhubKey } from './_finnhub.js';
+import { read, save } from './_store.js';
 import { STOCKS } from '../src/data/stocks.js';
 import { relevant } from '../src/relevant.js';
 
@@ -29,8 +30,12 @@ export default async function handler(req, res) {
   }
   // A few companies per half hour, to leave room under Finnhub's call limit.
   const turn = Math.floor(Date.now() / HALF_HOUR) % Math.ceil(STOCKS.length / PER_LOAD);
+  const kept = await read('headlines');
+  if (kept?.turn === turn) { res.setHeader('Cache-Control', 's-maxage=600'); return res.status(200).json({ items: kept.items }); }
   const lists = await Promise.all(STOCKS.slice(turn * PER_LOAD, (turn + 1) * PER_LOAD).map(async (s) => (await news(s.t, key))?.filter((n) => relevant(n.headline, s.t, s.name)).slice(0, 3) || []));
   const items = [0, 1, 2].flatMap((i) => lists.map((l) => l[i]).filter(Boolean));
+  if (items.length) await save('headlines', { turn, items });
+  else if (kept) items.push(...kept.items);
   res.setHeader('Cache-Control', items.length ? 's-maxage=1800, stale-while-revalidate=86400' : 's-maxage=60');
   res.status(200).json({ items });
 }

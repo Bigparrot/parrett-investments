@@ -1,3 +1,4 @@
+import { read, save } from './_store.js';
 // Shared helper. The leading underscore keeps Vercel from serving this file.
 // The key was saved in Vercel as FINHUB_API_KEY (one N), so both spellings work.
 export const finnhubKey = () => (process.env.FINNHUB_API_KEY || process.env.FINHUB_API_KEY || '').trim().replace(/^["']|["']$/g, '');
@@ -12,7 +13,7 @@ export async function finnhub(path, key) {
 }
 // Works for stocks and funds. Returns null when data is down and { found: false } for an unknown ticker.
 // Kept in memory for a minute, so a lookup followed by a brief doesn't ask Finnhub twice.
-const recent = new Map(), slow = new Map();
+const recent = new Map();
 export async function company(ticker, key) {
   const hit = recent.get(ticker);
   if (hit && Date.now() - hit.at < 60000) return hit.data;
@@ -22,10 +23,15 @@ export async function company(ticker, key) {
 }
 async function load(ticker, key) {
   // The profile and ratios barely change in a day, so only the price is asked for again.
-  const kept = slow.get(ticker), reuse = kept && Date.now() - kept.at < 6 * 36e5;
+  const kept = await read('company-' + ticker), reuse = !!kept;
   const [quote, profile, metric] = await Promise.all([finnhub(`/quote?symbol=${ticker}`, key), ...(reuse ? [kept.profile, kept.metric]
     : [finnhub(`/stock/profile2?symbol=${ticker}`, key), finnhub(`/stock/metric?symbol=${ticker}&metric=all`, key)])]);
-  if (!reuse && profile && metric) { if (slow.size > 300) slow.clear(); slow.set(ticker, { at: Date.now(), profile, metric }); }
+  if (!reuse && profile && metric) {
+    // The full metric answer is large, so keep only what the site uses.
+    const { name, finnhubIndustry, currency, marketCapitalization } = profile, m = metric.metric || {};
+    const keep = ['52WeekLow', '52WeekHigh', 'peTTM', 'psTTM', 'dividendYieldIndicatedAnnual', 'beta', 'revenueGrowthTTMYoy', 'netProfitMarginTTM'];
+    await save('company-' + ticker, { profile: { name, finnhubIndustry, currency, marketCapitalization }, metric: { metric: Object.fromEntries(keep.map((k) => [k, m[k]])) } }, 6 * 3600);
+  }
   if (!quote) return null;
   if (!(quote.c > 0)) return { found: false };
   let name = profile?.name;
