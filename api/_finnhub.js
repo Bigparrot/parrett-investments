@@ -1,4 +1,6 @@
 // Shared helper. The leading underscore keeps Vercel from serving this file.
+// The key was saved in Vercel as FINHUB_API_KEY (one N), so both spellings work.
+export const finnhubKey = () => process.env.FINNHUB_API_KEY || process.env.FINHUB_API_KEY;
 export const TICKER = /^[A-Z]{1,5}(\.[A-Z]{1,2})?$/;
 export async function finnhub(path, key) {
   try {

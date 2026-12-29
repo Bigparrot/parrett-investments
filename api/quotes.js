@@ -2,11 +2,12 @@
 // The Finnhub key stays on the server. It covers the market funds and the model portfolio; other tickers use /api/stock.
 // Responses are cached for two minutes so
 // many visitors share one set of calls and the free rate limit is respected.
+import { finnhubKey } from './_finnhub.js';
 import { SYMBOLS } from '../src/data/symbols.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET.' });
-  const key = process.env.FINNHUB_API_KEY;
+  const key = finnhubKey();
   if (!key) return res.status(503).json({ error: 'FINNHUB_API_KEY is not set.' });
 
   const rows = await Promise.all(SYMBOLS.map(async (s) => {
