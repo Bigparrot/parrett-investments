@@ -23,7 +23,7 @@ function List() {
     <>
       <div className="tools"><Select id="e-who" label="Show" value={who} onChange={setWho} options={[['all', 'All companies listed'], ['held', 'In the model portfolio'], ['notes', 'Portfolio and watchlist']]} /></div>
       {!list.length && <p className="empty">None of these report in the next five weeks.</p>}
-      {weeks.map(([w, l]) => <div key={w} className="week"><h2>Week of {fullDay(w).replace(/^\w+, /, '')}</h2><ul className="dir">{l.map((e) => <li key={e.ticker + e.date}><a href={previewLink(e.ticker)}><b>{e.ticker}</b><span>{fullDay(e.date)}, {soon(e.date)}<small>{[e.name, holding[e.ticker] ? 'in the model portfolio' : byTicker[e.ticker] && 'on the watchlist', e.when].filter(Boolean).join(', ')}</small></span><em>{e.eps != null && `${eps(e.eps)} a share expected`}</em></a></li>)}</ul></div>)}
+      {weeks.map(([w, l]) => <div key={w} className="week"><h2>Week of {fullDay(w).replace(/^\w+, /, '')}</h2><ul className="dir">{l.map((e) => <li key={e.ticker + e.date}><a href={previewLink(e.ticker)}><b>{e.ticker}</b><span>{fullDay(e.date)}, {soon(e.date)}<small>{[e.name, holding[e.ticker] ? 'in the model portfolio' : byTicker[e.ticker] && 'on the watchlist'].filter(Boolean).join(', ')}</small></span><em>{e.eps != null && `${eps(e.eps)} a share expected`}</em></a></li>)}</ul></div>)}
     </>
   );
 }
@@ -64,7 +64,7 @@ function Preview({ ticker }) {
       {err && <p className="empty" role="alert">{err}</p>}
       {!d && !err && <p className="wait"><i />{DEMO ? 'Previews load on the live site' : 'Gathering estimates and writing the preview'}</p>}
       {d && <>
-        <div className="figs">{d.date && <p><b>{fullDay(d.date)}</b> Expected {[soon(d.date), d.when].filter(Boolean).join(', ')}</p>}{d.eps != null && <p><b className="num">{eps(d.eps)}</b> Profit per share expected</p>}{d.revenue > 0 && <p><b className="num">{big(d.revenue)}</b> Sales expected</p>}</div>
+        <div className="figs">{d.date && <p><b>{fullDay(d.date)}</b> Expected {soon(d.date)}</p>}{d.eps != null && <p><b className="num">{eps(d.eps)}</b> Profit per share expected</p>}{d.revenue > 0 && <p><b className="num">{big(d.revenue)}</b> Sales expected</p>}</div>
         {!d.date && <p className="empty">No report date is listed yet. Here is how the last few quarters went.</p>}
         <div className="two even">
           <div>{d.ai && <><p className="thesis">{d.ai.summary}</p><h2>Questions this report should answer</h2><ul>{d.ai.questions.map((x) => <li key={x}>{x}</li>)}</ul>

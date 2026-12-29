@@ -58,7 +58,7 @@ export function Earnings() {
   if (!earnings?.length) return null;
   return (
     <section className="band panel"><div className="split"><h2 className="big">Earnings coming up</h2><p className="small">Expected dates, which companies can change</p></div>
-      <ul className="dir">{earnings.slice(0, 8).map((e) => <li key={e.ticker + e.date}><a href={'#earnings-' + e.ticker.toLowerCase()}><b>{e.ticker}</b><span>{fullDay(e.date)}<small>{[e.name, byTicker[e.ticker]?.weight > 0 ? 'in the model portfolio' : e.name && 'on the watchlist', e.when].filter(Boolean).join(', ')}</small></span><em>{e.eps != null && `Analysts expect ${e.eps < 0 ? '−' : ''}$${Math.abs(e.eps).toFixed(2)} a share`}</em></a></li>)}</ul>
+      <ul className="dir">{earnings.slice(0, 8).map((e) => <li key={e.ticker + e.date}><a href={'#earnings-' + e.ticker.toLowerCase()}><b>{e.ticker}</b><span>{fullDay(e.date)}<small>{[e.name, byTicker[e.ticker]?.weight > 0 ? 'in the model portfolio' : e.name && 'on the watchlist'].filter(Boolean).join(', ')}</small></span><em>{e.eps != null && `Analysts expect ${e.eps < 0 ? '−' : ''}$${Math.abs(e.eps).toFixed(2)} a share`}</em></a></li>)}</ul>
       <p><a href="#earnings">See the full calendar and previews</a></p>
     </section>
   );

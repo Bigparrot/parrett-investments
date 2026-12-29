@@ -93,7 +93,7 @@ export function Stock({ q, sub }) {
             <p className="small">{known ? [known.kind === 'Stock' ? '' : known.kind, known.sector, known.industry, SIZES[known.size] && SIZES[known.size] + ' size company', known.ex].filter(Boolean).join(', ') : note ? SECTORS[note.sector].name : ''}</p></div>
           {v && <p className="now"><b><Price v={v} /></b> <Change v={v} /> <span>{!v.live ? 'at the ' + LAST_DAY + ' close' : session(q).word === 'Today' ? 'today' : 'at the last close'}</span></p>}
         </div>
-        {next && <p>Next earnings report expected <b>{fullDay(next.date)}</b>{next.when && `, ${next.when}`}. <a href={previewLink(ticker)}>Read the preview</a></p>}
+        {next && <p>Next earnings report expected <b>{fullDay(next.date)}</b>. <a href={previewLink(ticker)}>Read the preview</a></p>}
         {facts && <Facts f={facts} brief />}
         {err && <p className="empty" role="alert">{missing ? `${err} Check the ticker and try again.` : 'Key figures are busy right now. This will try again shortly.'}</p>}
         {!missing && <p className="acts"><a className="btn" href={briefLink(ticker)}>Write an AI brief</a><a className="btn alt" href={valueLink(ticker)}>Value this stock</a><a className="btn alt" href={compareLink(ticker)}>Compare</a></p>}
