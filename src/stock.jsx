@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ALL, ALL_DATES } from './data/closes.js';
+import { ALL, ALL_DATES, LAST_DAY } from './data/closes.js';
 import { PORTFOLIO, SECTORS, byTicker } from './data/stocks.js';
 import { DEMO, SHARES, entryPrice, usd, pct, tone, useWidth } from './market.js';
 import { useDirectory, SIZES, fromHash, link, briefLink, valueLink } from './directory.js';
@@ -75,7 +75,7 @@ export function Stock({ q, sub }) {
   const look = <Lookup id="stock-find" label="Look up another stock or fund" value={find} onChange={setFind} onPick={go} />;
   if (!ticker) return <section className="band"><h1>Look up a stock</h1>{look}</section>;
   const name = note?.name || known?.name || facts?.name || ticker;
-  const v = q[ticker] || (facts && { price: facts.price, prev: facts.prevClose, n: 0 });
+  const v = q[ticker]?.live || !facts ? q[ticker] : { live: true, price: facts.price, prev: facts.prevClose, n: 0 };
   const missing = !facts && /^(No price|Enter)/.test(err);
   const held = note?.weight > 0 && v, value = held && SHARES[ticker] * v.price, ret = held && (v.price / entryPrice(ticker) - 1) * 100;
   return (
@@ -84,7 +84,7 @@ export function Stock({ q, sub }) {
         <div className="stockhead">
           <div><h1>{name} <small>{ticker}</small></h1>
             <p className="small">{known ? [known.kind === 'Stock' ? '' : known.kind, known.sector, known.industry, SIZES[known.size] && SIZES[known.size] + ' size company', known.ex].filter(Boolean).join(', ') : note ? SECTORS[note.sector].name : ''}</p></div>
-          {v && <p className="now"><b><Price v={v} /></b> <Change v={v} /> <span>today</span></p>}
+          {v && <p className="now"><b><Price v={v} /></b> <Change v={v} /> <span>{v.live ? 'today' : 'at the ' + LAST_DAY + ' close'}</span></p>}
         </div>
         {facts && <Facts f={facts} brief />}
         {err && <p className="empty" role="alert">{missing ? `${err} Check the ticker and try again.` : 'Key figures are busy right now. This will try again shortly.'}</p>}

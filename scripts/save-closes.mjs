@@ -36,7 +36,7 @@ if (process.argv[1]?.endsWith('save-closes.mjs')) {
   for (let tries = 1; ; tries++) {
     let out;
     try {
-      const got = await Promise.all(['main', 'watch'].map((g) => fetch(`${SITE}/api/quotes?group=${g}`).then((r) => r.json())));
+      const got = await Promise.all(['main', 'slow'].map((g) => fetch(`${SITE}/api/quotes?group=${g}`).then((r) => r.json())));
       out = addDay(data, Object.assign({}, ...got.map((x) => x.quotes)), Date.now());
     } catch (e) { out = 'Could not read prices: ' + e.message; }
     if (typeof out === 'object') { writeFileSync(FILE, text(out)); console.log('Saved', out.dates.at(-1)); break; }

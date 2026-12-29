@@ -40,7 +40,7 @@ export function useMarket() {
       if (document.hidden) return;
       let wait = 180000;
       try {
-        const got = await Promise.allSettled(['main', 'watch'].map((g) => fetch('/api/quotes?group=' + g).then((r) => (r.ok ? r.json() : Promise.reject()))));
+        const got = await Promise.allSettled(['main', 'slow'].map((g) => fetch('/api/quotes?group=' + g).then((r) => (r.ok ? r.json() : Promise.reject()))));
         const quotes = Object.assign({}, ...got.map((x) => x.value?.quotes));
         if (!Object.keys(quotes).length) throw 0;
         if (got.some((x) => !Object.keys(x.value?.quotes || {}).length)) wait = 60000;
@@ -50,7 +50,7 @@ export function useMarket() {
           for (const [t, v] of Object.entries(quotes)) {
             const o = old[t]; if (!o) continue;
             const dir = Math.sign(v.price - o.price);
-            next[t] = { price: v.price, prev: v.prevClose, dir, n: o.n + (dir ? 1 : 0) };
+            next[t] = { live: true, price: v.price, prev: v.prevClose, dir, n: o.n + (dir ? 1 : 0) };
           }
           return next;
         });
@@ -68,7 +68,7 @@ export function useMarket() {
 
 export const MODE_TEXT = {
   demo: 'Demo: prices move for show, starting from the ' + LAST_DAY + ' close',
-  live: 'Prices from Finnhub, refreshed about every three minutes',
+  live: 'Prices from Finnhub, refreshed every 3 to 10 minutes',
   stale: 'Live prices paused. Showing the last prices received',
   close: 'Showing ' + LAST_DAY + ' closing prices',
 };

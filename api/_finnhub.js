@@ -12,7 +12,7 @@ export async function finnhub(path, key) {
 }
 // Works for stocks and funds. Returns null when data is down and { found: false } for an unknown ticker.
 // Kept in memory for a minute, so a lookup followed by a brief doesn't ask Finnhub twice.
-const recent = new Map();
+const recent = new Map(), slow = new Map();
 export async function company(ticker, key) {
   const hit = recent.get(ticker);
   if (hit && Date.now() - hit.at < 60000) return hit.data;
@@ -21,9 +21,11 @@ export async function company(ticker, key) {
   return data;
 }
 async function load(ticker, key) {
-  const [quote, profile, metric] = await Promise.all([
-    finnhub(`/quote?symbol=${ticker}`, key), finnhub(`/stock/profile2?symbol=${ticker}`, key), finnhub(`/stock/metric?symbol=${ticker}&metric=all`, key),
-  ]);
+  // The profile and ratios barely change in a day, so only the price is asked for again.
+  const kept = slow.get(ticker), reuse = kept && Date.now() - kept.at < 6 * 36e5;
+  const [quote, profile, metric] = await Promise.all([finnhub(`/quote?symbol=${ticker}`, key), ...(reuse ? [kept.profile, kept.metric]
+    : [finnhub(`/stock/profile2?symbol=${ticker}`, key), finnhub(`/stock/metric?symbol=${ticker}&metric=all`, key)])]);
+  if (!reuse && profile && metric) { if (slow.size > 300) slow.clear(); slow.set(ticker, { at: Date.now(), profile, metric }); }
   if (!quote) return null;
   if (!(quote.c > 0)) return { found: false };
   let name = profile?.name;
