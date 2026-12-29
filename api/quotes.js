@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   const full = !symbols.some((s) => old(s, seconds * 1000));
   for (const s of symbols) if (!old(s, 36e5)) quotes[s] = lastGood[s].quote;
   // An empty or partial answer is kept briefly, so visitors don't keep hitting the limit.
-  res.setHeader('Cache-Control', full ? `s-maxage=${seconds}, stale-while-revalidate=${seconds}` : 's-maxage=45');
+  res.setHeader('Cache-Control', full ? `s-maxage=${seconds}, stale-while-revalidate=3600` : 's-maxage=45');
   if (!Object.keys(quotes).length) return res.status(200).json({ quotes: {}, error: 'No quotes came back.' });
   res.status(200).json({ quotes });
 }

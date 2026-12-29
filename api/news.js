@@ -4,7 +4,7 @@ import { TICKER, finnhub, finnhubKey } from './_finnhub.js';
 import { STOCKS } from '../src/data/stocks.js';
 import { relevant } from '../src/relevant.js';
 
-const HALF_HOUR = 18e5, PER_LOAD = 7;
+const HALF_HOUR = 18e5, PER_LOAD = 4;
 const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 async function news(ticker, key) {
   const list = await finnhub(`/company-news?symbol=${ticker}&from=${day(10)}&to=${day(0)}`, key);
@@ -27,10 +27,10 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
     return res.status(200).json({ items: items.slice(0, 60) });
   }
-  // Half the portfolio per half hour, to leave room under Finnhub's call limit.
+  // A few companies per half hour, to leave room under Finnhub's call limit.
   const turn = Math.floor(Date.now() / HALF_HOUR) % Math.ceil(STOCKS.length / PER_LOAD);
-  const lists = await Promise.all(STOCKS.slice(turn * PER_LOAD, (turn + 1) * PER_LOAD).map(async (s) => (await news(s.t, key))?.filter((n) => relevant(n.headline, s.t, s.name)).slice(0, 2) || []));
-  const items = [0, 1].flatMap((i) => lists.map((l) => l[i]).filter(Boolean));
+  const lists = await Promise.all(STOCKS.slice(turn * PER_LOAD, (turn + 1) * PER_LOAD).map(async (s) => (await news(s.t, key))?.filter((n) => relevant(n.headline, s.t, s.name)).slice(0, 3) || []));
+  const items = [0, 1, 2].flatMap((i) => lists.map((l) => l[i]).filter(Boolean));
   res.setHeader('Cache-Control', items.length ? 's-maxage=1800, stale-while-revalidate=86400' : 's-maxage=60');
   res.status(200).json({ items });
 }

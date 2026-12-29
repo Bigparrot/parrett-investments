@@ -35,7 +35,7 @@ export function useMarket() {
       return () => clearInterval(id);
     }
     // Every 3 minutes, sooner after a miss, and as soon as a tab that was in the background is opened.
-    let stop = false, timer, due = 0;
+    let stop = false, timer, due = 0, first = true;
     const load = async () => {
       clearTimeout(timer);
       if (document.hidden) return;
@@ -45,6 +45,9 @@ export function useMarket() {
         const quotes = Object.assign({}, ...got.map((x) => x.value?.quotes));
         if (!Object.keys(quotes).length) throw 0;
         if (got.some((x) => !Object.keys(x.value?.quotes || {}).length)) wait = 60000;
+        // The first answer can be a saved one while newer prices are on the way.
+        if (first && Date.now() - quotes.SPY?.time > 4e5) wait = 8000;
+        first = false;
         if (stop) return;
         setQ((old) => {
           const next = { ...old };

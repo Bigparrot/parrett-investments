@@ -11,10 +11,14 @@ export function TodayProvider({ children }) {
   const [d, set] = useState({});
   useEffect(() => {
     if (DEMO) return;
+    const put = (j) => set((o) => ({ ...o, ...j, brief: j.brief || o.brief }));
     let timer; const c = new AbortController();
-    const load = (tries) => { clearTimeout(timer); askApi('today', '', c.signal).then((j) => { set(j); timer = setTimeout(load, j.brief ? 18e5 : 9e4, 3); }, () => { if (tries && !c.signal.aborted) timer = setTimeout(load, 65000, tries - 1); }); };
+    const load = (tries) => { clearTimeout(timer); askApi('today', '', c.signal).then((j) => { put(j); timer = setTimeout(load, j.brief ? 18e5 : 9e4, 3); }, () => { if (tries && !c.signal.aborted) timer = setTimeout(load, 65000, tries - 1); }); };
     timer = setTimeout(load, 1500, 3); // prices go first
-    return () => { c.abort(); clearTimeout(timer); };
+    let again;
+    const dates = (tries) => askApi('earnings', '', c.signal).then((j) => put(j), () => { if (tries && !c.signal.aborted) again = setTimeout(dates, 65000, tries - 1); });
+    again = setTimeout(dates, 2500, 3);
+    return () => { c.abort(); clearTimeout(timer); clearTimeout(again); };
   }, []);
   return <Ctx.Provider value={d}>{children}</Ctx.Provider>;
 }
