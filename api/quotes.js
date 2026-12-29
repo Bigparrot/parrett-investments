@@ -1,21 +1,30 @@
-// GET /api/quotes -> { quotes: { NVDA: { price, prevClose, time } } }
-// The Finnhub key stays on the server. It covers the market funds and the model portfolio; other tickers use /api/stock.
-// Responses are cached for two minutes so
-// many visitors share one set of calls and the free rate limit is respected.
+// GET /api/quotes?group=main|watch -> { quotes: { NVDA: { price, prevClose, time } } }
+// "main" is the market funds and model portfolio, "watch" is the watchlist. Other tickers use /api/stock.
+// Finnhub's free plan allows about 60 calls a minute, so symbols go out in small batches and the
+// answer is cached for every visitor: 3 minutes for main, 10 minutes for the watchlist.
 import { finnhub, finnhubKey } from './_finnhub.js';
-import { SYMBOLS } from '../src/data/symbols.js';
+import { MARKET, PICKS, WATCH } from '../src/data/symbols.js';
+
+const GROUPS = { main: [[...MARKET, ...PICKS], 180], watch: [WATCH, 600] };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Use GET.' });
+  const [symbols, seconds] = GROUPS[req.query.group] || GROUPS.main;
   const key = finnhubKey();
   if (!key) return res.status(503).json({ error: 'FINNHUB_API_KEY is not set.' });
 
-  const rows = await Promise.all(SYMBOLS.map(async (s) => {
-    const q = await finnhub(`/quote?symbol=${s}`, key);
-    return q?.c > 0 ? [s, { price: q.c, prevClose: q.pc, time: q.t * 1000 }] : null;
-  }));
-  const quotes = Object.fromEntries(rows.filter(Boolean));
-  if (!Object.keys(quotes).length) return res.status(502).json({ error: 'No quotes came back.' });
-  res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=120');
+  const quotes = {};
+  for (let i = 0; i < symbols.length; i += 8) {
+    if (i) await pause(500);
+    const batch = await Promise.all(symbols.slice(i, i + 8).map(async (s) => [s, await finnhub(`/quote?symbol=${s}`, key)]));
+    for (const [s, q] of batch) if (q?.c > 0) quotes[s] = { price: q.c, prevClose: q.pc, time: q.t * 1000 };
+    // If a whole batch fails, the limit is probably used up, so stop rather than spend more of it.
+    if (batch.every(([, q]) => !q)) break;
+  }
+  const got = Object.keys(quotes).length;
+  // An empty or partial answer is kept briefly, so visitors don't keep hitting the limit.
+  res.setHeader('Cache-Control', got === symbols.length ? `s-maxage=${seconds}, stale-while-revalidate=${seconds}` : 's-maxage=45');
+  if (!got) return res.status(200).json({ quotes: {}, error: 'No quotes came back.' });
   res.status(200).json({ quotes });
 }

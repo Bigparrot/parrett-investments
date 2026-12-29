@@ -36,9 +36,9 @@ export function useMarket() {
     const load = async () => {
       if (document.hidden) return;
       try {
-        const r = await fetch('/api/quotes');
-        if (!r.ok) throw 0;
-        const { quotes } = await r.json();
+        const got = await Promise.allSettled(['main', 'watch'].map((g) => fetch('/api/quotes?group=' + g).then((r) => (r.ok ? r.json() : Promise.reject()))));
+        const quotes = Object.assign({}, ...got.map((x) => x.value?.quotes));
+        if (!Object.keys(quotes).length) throw 0;
         if (stop) return;
         setQ((old) => {
           const next = { ...old };
@@ -53,7 +53,7 @@ export function useMarket() {
       } catch { if (!stop) setMode((m) => (m === 'live' ? 'stale' : 'close')); }
     };
     load();
-    const id = setInterval(load, 120000);
+    const id = setInterval(load, 180000);
     return () => { stop = true; clearInterval(id); };
   }, []);
   return { q, mode };
@@ -61,7 +61,7 @@ export function useMarket() {
 
 export const MODE_TEXT = {
   demo: 'Demo: prices move for show, starting from the Dec 28, 2026 close',
-  live: 'Prices from Finnhub, refreshed every two minutes',
+  live: 'Prices from Finnhub, refreshed about every three minutes',
   stale: 'Live prices paused. Showing the last prices received',
   close: 'Showing Dec 28, 2026 closing prices',
 };
