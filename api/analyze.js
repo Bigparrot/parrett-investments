@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
   const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const [c, news] = await Promise.all([company(ticker, fk), finnhub(`/company-news?symbol=${ticker}&from=${day(14)}&to=${day(0)}`, fk)]);
-  if (!c) return res.status(502).json({ error: 'Market data is unavailable right now. Try again shortly.' });
+  if (!c) return res.status(502).json({ error: 'Market data is busy or unavailable right now. Try again in a minute.' });
   if (!c.found) return res.status(404).json({ error: `No US-listed security found for ${ticker}.` });
   const { found, time, ...facts } = c;
   const data = { ...facts, today: day(0), headlines: (Array.isArray(news) ? news : []).slice(0, 8).map((n) => n.headline) };

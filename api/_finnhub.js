@@ -11,7 +11,16 @@ export async function finnhub(path, key) {
   } catch (e) { console.error('finnhub', path.split('?')[0], e.name); return null; }
 }
 // Works for stocks and funds. Returns null when data is down and { found: false } for an unknown ticker.
+// Kept in memory for a minute, so a lookup followed by a brief doesn't ask Finnhub twice.
+const recent = new Map();
 export async function company(ticker, key) {
+  const hit = recent.get(ticker);
+  if (hit && Date.now() - hit.at < 60000) return hit.data;
+  const data = await load(ticker, key);
+  if (data?.found) { if (recent.size > 200) recent.clear(); recent.set(ticker, { at: Date.now(), data }); }
+  return data;
+}
+async function load(ticker, key) {
   const [quote, profile, metric] = await Promise.all([
     finnhub(`/quote?symbol=${ticker}`, key), finnhub(`/stock/profile2?symbol=${ticker}`, key), finnhub(`/stock/metric?symbol=${ticker}&metric=all`, key),
   ]);

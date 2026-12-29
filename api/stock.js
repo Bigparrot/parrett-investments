@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   if (!TICKER.test(ticker)) return res.status(400).json({ error: 'Enter a US ticker, such as AAPL.' });
   if (!finnhubKey()) return res.status(503).json({ error: 'Live prices are not connected yet.' });
   const c = await company(ticker, finnhubKey());
-  if (!c) return res.status(502).json({ error: 'Market data is unavailable right now. Try again shortly.' });
+  if (!c) return res.status(502).json({ error: 'Market data is busy or unavailable right now. Try again in a minute.' });
   if (!c.found) return res.status(404).json({ error: `No price found for ${ticker}.` });
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
   res.status(200).json(c);
