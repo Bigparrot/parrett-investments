@@ -20,6 +20,9 @@ export async function company(ticker, key) {
   let name = profile?.name;
   if (!name) name = (await finnhub(`/search?q=${ticker}`, key))?.result?.find((x) => x.symbol === ticker)?.description || ticker;
   const m = metric?.metric || {}, n = (x) => (Number.isFinite(x) ? x : null);
+  // Some tickers get another share class's yearly range (BRK.B gets BRK.A's). Hide a range the price can't belong to.
+  let low = n(m['52WeekLow']), high = n(m['52WeekHigh']);
+  if (low > quote.c * 1.2 || high < quote.c * 0.8) low = high = null;
   return { found: true, ticker, name, industry: profile?.finnhubIndustry || null, price: quote.c, changePercent: n(quote.dp), prevClose: n(quote.pc), dayLow: n(quote.l), dayHigh: n(quote.h), time: quote.t * 1000,
-    marketCapMillions: n(profile?.marketCapitalization), low52: n(m['52WeekLow']), high52: n(m['52WeekHigh']), pe: n(m.peTTM), dividendYield: n(m.dividendYieldIndicatedAnnual), beta: n(m.beta), revenueGrowthPercent: n(m.revenueGrowthTTMYoy), netMarginPercent: n(m.netProfitMarginTTM) };
+    marketCapMillions: n(profile?.marketCapitalization), low52: low, high52: high, pe: n(m.peTTM), dividendYield: n(m.dividendYieldIndicatedAnnual), beta: n(m.beta), revenueGrowthPercent: n(m.revenueGrowthTTMYoy), netMarginPercent: n(m.netProfitMarginTTM) };
 }
