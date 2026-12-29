@@ -35,5 +35,6 @@ async function load(ticker, key) {
   let low = n(m['52WeekLow']), high = n(m['52WeekHigh']);
   if (low > quote.c * 1.2 || high < quote.c * 0.8) low = high = null;
   return { found: true, ticker, name, industry: profile?.finnhubIndustry || null, price: quote.c, changePercent: n(quote.dp), prevClose: n(quote.pc), dayLow: n(quote.l), dayHigh: n(quote.h), time: quote.t * 1000,
-    marketCapMillions: n(profile?.marketCapitalization), low52: low, high52: high, pe: n(m.peTTM), salesMultiple: n(m.psTTM), dividendYield: n(m.dividendYieldIndicatedAnnual), beta: n(m.beta), revenueGrowthPercent: n(m.revenueGrowthTTMYoy), netMarginPercent: n(m.netProfitMarginTTM) };
+    // Some foreign companies are reported in their home currency, so only show a value known to be in dollars.
+    marketCapMillions: (profile?.currency || 'USD') === 'USD' && profile?.marketCapitalization < 2e7 ? n(profile.marketCapitalization) : null, low52: low, high52: high, pe: n(m.peTTM), salesMultiple: n(m.psTTM), dividendYield: n(m.dividendYieldIndicatedAnnual), beta: n(m.beta), revenueGrowthPercent: n(m.revenueGrowthTTMYoy), netMarginPercent: n(m.netProfitMarginTTM) };
 }

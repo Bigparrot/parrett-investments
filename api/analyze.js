@@ -26,6 +26,8 @@ export default async function handler(req, res) {
   // Leave out missing figures and work out the two that the model tends to misread.
   const { found, time, marketCapMillions: cap, ...rest } = c;
   const facts = Object.fromEntries(Object.entries(rest).filter(([, v]) => v != null));
+  // Growth over 100% is often a merger or a reporting quirk, so the brief doesn't lean on it.
+  if (facts.revenueGrowthPercent > 100) delete facts.revenueGrowthPercent;
   if (cap) facts.marketCap = cap >= 1e6 ? `$${(cap / 1e6).toFixed(2)} trillion` : cap >= 1e3 ? `$${(cap / 1e3).toFixed(1)} billion` : `$${cap.toFixed(0)} million`;
   if (c.low52 != null && c.high52 > c.low52) facts.positionIn52WeekRange = `${Math.round(((c.price - c.low52) / (c.high52 - c.low52)) * 100)}% of the way from low to high`;
   const data = { ...facts, today: day(0), headlines: (Array.isArray(news) ? news : []).slice(0, 8).map((n) => n.headline) };
