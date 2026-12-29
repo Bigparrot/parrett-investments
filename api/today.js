@@ -7,7 +7,7 @@ import { INDEXES, MARKET_SECTORS } from '../src/data/symbols.js';
 
 const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://parrett-investments.vercel.app';
 // The general feed mixes in world news, so stories about business and markets go first.
-const BUSINESS = /stock|share|market|fed\b|rate|earning|profit|revenue|sales|investor|wall street|nasdaq|s&p|dow\b|econom|inflation|tariff|trade|oil|chip|\bai\b|bank|deal|merger|ipo|bond|treasur|dollar|bitcoin|crypto|billion|ceo|consumer|jobs/i;
+const BUSINESS = /\b(stock|share|market|fed\b|rate|earning|profit|revenue|sales|investor|wall street|nasdaq|s&p|dow\b|econom|inflation|tariff|trade|oil|chip|ai\b|bank|deal|merger|ipo|bond|treasur|dollar|bitcoin|crypto|billion|ceo|consumer|jobs)/i;
 const day2 = 2 * 864e5;
 function tidy(raw) {
   const seen = new Set();
