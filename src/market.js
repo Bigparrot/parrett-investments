@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { CLOSES, LAST_DAY, entryPrice } from './data/closes.js';
+import { ALL, LAST_DAY, entryPrice } from './data/closes.js';
 export { entryPrice };
 import { STOCKS, PORTFOLIO } from './data/stocks.js';
 import { SYMBOLS, MARKET } from './data/symbols.js';
 
 export const DEMO = import.meta.env.MODE === 'demo';
+export const nyDay = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const last = (a) => a[a.length - 1];
-const snapshot = () => Object.fromEntries(SYMBOLS.map((t) => [t, { price: last(CLOSES[t]), prev: CLOSES[t].at(-2), dir: 0, n: 0 }]));
+const snapshot = () => Object.fromEntries(SYMBOLS.map((t) => [t, { price: last(ALL[t]), prev: ALL[t].at(-2), dir: 0, n: 0 }]));
 
 const WILD = new Set(STOCKS.filter((s) => s.tier === 'Speculative').map((s) => s.t)), CALM = new Set(MARKET);
 
@@ -22,7 +23,7 @@ export function useMarket() {
           const next = { ...old };
           for (const t of SYMBOLS) {
             if (Math.random() > 0.35) continue;
-            const o = old[t], base = last(CLOSES[t]);
+            const o = old[t], base = last(ALL[t]);
             const vol = WILD.has(t) ? 0.0022 : CALM.has(t) ? 0.0003 : 0.0008;
             // A gentle pull back to the real close keeps the demo from drifting.
             const price = +(o.price * (1 + (Math.random() - 0.5) * 2 * vol + (base / o.price - 1) * 0.04)).toFixed(2);
@@ -50,7 +51,7 @@ export function useMarket() {
           for (const [t, v] of Object.entries(quotes)) {
             const o = old[t]; if (!o) continue;
             const dir = Math.sign(v.price - o.price);
-            next[t] = { live: true, price: v.price, prev: v.prevClose, dir, n: o.n + (dir ? 1 : 0) };
+            next[t] = { live: true, time: v.time, day: nyDay(v.time), price: v.price, prev: v.prevClose, dir, n: o.n + (dir ? 1 : 0) };
           }
           return next;
         });
@@ -68,12 +69,13 @@ export function useMarket() {
 
 export const MODE_TEXT = {
   demo: 'Demo: prices move for show, starting from the ' + LAST_DAY + ' close',
-  live: 'Prices from Finnhub, refreshed every 3 to 10 minutes',
+  live: 'Live prices from Finnhub, refreshed every few minutes',
   stale: 'Live prices paused. Showing the last prices received',
   close: 'Showing ' + LAST_DAY + ' closing prices',
 };
 
 export const SHARES = Object.fromEntries(STOCKS.map((s) => [s.t, (PORTFOLIO.start * s.weight) / 100 / entryPrice(s.t)]));
+export const previousValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].prev, 0);
 export const totalValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].price, 0);
 
 export const usd = (n, d = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d });
@@ -101,4 +103,15 @@ export function useWidth() {
     return () => ro.disconnect();
   }, []);
   return [ref, w];
+}
+
+// What to call the latest move: today, or the last session when the market hasn't opened yet.
+const clockTime = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+export function session(q) {
+  const s = q.SPY;
+  if (DEMO) return { word: 'Today', stamp: 'Demo prices' };
+  if (!s.live) return { word: 'Latest close', stamp: LAST_DAY };
+  const name = new Date(s.time).toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long' });
+  if (s.day !== nyDay(Date.now())) return { word: name, stamp: `${name}'s close` };
+  return { word: 'Today', stamp: Date.now() - s.time < 12e5 ? `Live, updated ${clockTime(s.time)} ET` : `Today's close` };
 }

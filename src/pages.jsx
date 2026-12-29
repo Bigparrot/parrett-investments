@@ -1,16 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { link, valueLink } from './directory.js';
 import { STOCKS, NOTES, WATCHLIST, GROUPS, SECTORS, POSTS, PORTFOLIO, PROFILE, byTicker } from './data/stocks.js';
-import { SHARES, entryPrice, totalValue, usd, pct, tone, DEMO, MODE_TEXT } from './market.js';
+import { SHARES, entryPrice, totalValue, previousValue, session, usd, pct, tone, DEMO, MODE_TEXT } from './market.js';
 import { MarketBoard } from './markets.jsx';
+import { Stamp, Movers, TodayNews, Earnings } from './today.jsx';
+import { PortfolioChart } from './track.jsx';
 import { Price, Change, Spark, CoverageChart, Select, Allocation, Lookup } from './parts.jsx';
 
 const Draft = ({ s }) => (s === 'Draft' ? <span className="draft">Draft</span> : null);
 const sectorOptions = [['all', 'All sectors'], ...Object.entries(SECTORS).map(([k, s]) => [k, s.name])];
 const tierOptions = [['all', 'All notes'], ['Core', 'Core only'], ['Speculative', 'Speculative only'], ['Watchlist', 'Watchlist only']];
 
-export function Home({ q, mode }) {
-  const total = totalValue(q), ret = (total / PORTFOLIO.start - 1) * 100;
+// Today first, then the result since the start next to the S&P 500 over the same days.
+function PortfolioFigures({ q }) {
+  const total = totalValue(q), day = (total / previousValue(q) - 1) * 100, ret = (total / PORTFOLIO.start - 1) * 100, spy = (q.SPY.price / entryPrice('SPY') - 1) * 100;
+  return (
+    <div className="figs">
+      <p><b className="num">{usd(total, 0)}</b> Value now</p>
+      <p><b className={'num ' + tone(day)}>{pct(day)}</b> {session(q).word}</p>
+      <p><b className={'num ' + tone(ret)}>{pct(ret)}</b> Since the start</p>
+      <p><b className={'num ' + tone(spy)}>{pct(spy)}</b> S&amp;P 500 since the start</p>
+    </div>
+  );
+}
+
+export function Home({ q }) {
   const [find, setFind] = useState('');
   return (
     <>
@@ -18,23 +32,26 @@ export function Home({ q, mode }) {
         <div className="lead"><h1>Independent research across the US stock market</h1>
           <div><p>Look up any US-listed stock or fund and get the case for it, the case against it and what to watch.</p>
             <Lookup id="home-find" value={find} onChange={setFind} onPick={(t) => { location.hash = link(t); }} /></div></div>
-        <CoverageChart />
       </section>
-      <section className="band panel rise">
-        <div className="split"><h2 className="big">The market by sector</h2><a href="#markets">Browse every stock</a></div>
+      <section className="band panel">
+        <div className="split"><h2 className="big">{session(q).word === 'Today' ? "Today's market" : 'The market at the last close'}</h2><Stamp q={q} /></div>
         <MarketBoard q={q} />
+        <Movers q={q} />
       </section>
+      <TodayNews />
+      <section className="band panel rise"><CoverageChart q={q} /></section>
       <section className="band rise">
-        <h2 className="big">The stocks we picked</h2>
+        <div className="split"><h2 className="big">Model portfolio</h2><a href="#portfolio">See every position</a></div>
+        <PortfolioFigures q={q} />
+        <Allocation />
+      </section>
+      <Earnings />
+      <section className="band rise">
+        <h2 className="big">Stocks in the model portfolio</h2>
         <div className="secs">{Object.entries(GROUPS).map(([k, s]) => (
           <div key={k}><h3><i style={{ background: s.color }} />{s.name}</h3><p>{s.view}</p>
-            <ul>{STOCKS.filter((x) => SECTORS[x.sector].group === k).map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><Spark t={x.t} price={q[x.t].price} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>))}
+            <ul>{STOCKS.filter((x) => SECTORS[x.sector].group === k).map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><Spark t={x.t} v={q[x.t]} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>))}
           <div><h3>Watchlist</h3><p>Written up, but not in the model portfolio.</p><p className="wl">{WATCHLIST.map((x) => <a key={x.t} href={link(x.t)}>{x.t}</a>)}</p></div></div>
-      </section>
-      <section className="band panel rise">
-        <div className="split"><h2 className="big">Model portfolio</h2><p className="val"><b className="num">{usd(total, 0)}</b> <span className={'num ' + tone(ret)}>{pct(ret)} since {PORTFOLIO.inception}</span></p></div>
-        <Allocation />
-        <p><a href="#portfolio">See every position</a></p>
       </section>
       <section className="band rise">
         <h2 className="big">Latest commentary</h2>
@@ -66,7 +83,7 @@ function Note({ s, v, open, onToggle }) {
       <h2><button aria-expanded={open} aria-controls={'b-' + s.t} onClick={onToggle}>
         <b className="tk" style={{ color: SECTORS[s.sector].color }}>{s.t}</b>
         <span className="nm">{s.name}<small>{s.line}</small></span>
-        <Spark t={s.t} price={v.price} />
+        <Spark t={s.t} v={v} />
         <span className="pr"><Price v={v} /><Change v={v} /></span>
         <svg className="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
       </button></h2>
@@ -107,18 +124,15 @@ export function Research({ q, sub }) {
 
 export function Portfolio({ q, mode }) {
   const [sector, setSector] = useState('all'), [sort, setSort] = useState('weight'), [view, setView] = useState('table');
-  const total = totalValue(q), ret = (total / PORTFOLIO.start - 1) * 100;
+  const total = totalValue(q);
   const rows = STOCKS.filter((s) => sector === 'all' || s.sector === sector).map((s) => { const v = q[s.t], value = SHARES[s.t] * v.price; return { s, v, value, now: (value / total) * 100, ret: (v.price / entryPrice(s.t) - 1) * 100 }; })
     .sort((a, b) => (sort === 'name' ? a.s.t.localeCompare(b.s.t) : sort === 'ret' ? b.ret - a.ret : b.s.weight - a.s.weight));
   return (
     <>
       <section className="band">
         <h1>Model portfolio</h1>
-        <div className="figs">
-          <p><b className="num">{usd(total, 0)}</b> Value today</p>
-          <p><b className={'num ' + tone(ret)}>{pct(ret)}</b> Since {PORTFOLIO.inception}</p>
-          <p><b className="num">{usd(PORTFOLIO.start, 0)}</b> Hypothetical start</p>
-        </div>
+        <PortfolioFigures q={q} />
+        <PortfolioChart q={q} />
         <Allocation />
         <p className="small">The portfolio starts at the {PORTFOLIO.inception} close, with no earlier results claimed. It is hypothetical and leaves out dividends, taxes and trading costs. {MODE_TEXT[mode]}.</p>
       </section>
@@ -129,10 +143,10 @@ export function Portfolio({ q, mode }) {
           <div className="seg" role="group" aria-label="View">{[['table', 'Table'], ['cards', 'Cards']].map(([k, l]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
         </div>
         {view === 'table' ? (
-          <div className="scroll"><table><thead><tr><th>Stock</th><th className="opt">30 sessions</th><th>Price</th><th className="opt">Entry</th><th>Return</th><th className="opt">Value</th><th>Weight</th></tr></thead>
-            <tbody>{rows.map(({ s, v, value, now, ret }) => <tr key={s.t}><td><a href={link(s.t)}><b>{s.t}</b></a><small>{s.name}</small></td><td className="opt"><Spark t={s.t} price={v.price} /></td><td><Price v={v} /></td><td className="opt num">{usd(entryPrice(s.t))}</td><td className={'num ' + tone(ret)}>{pct(ret)}</td><td className="opt num">{usd(value, 0)}</td><td className="num">{now.toFixed(1)}%</td></tr>)}</tbody></table></div>
+          <div className="scroll"><table><thead><tr><th>Stock</th><th className="opt">Past month</th><th>Price</th><th className="opt">Entry</th><th>Return</th><th className="opt">Value</th><th>Weight</th></tr></thead>
+            <tbody>{rows.map(({ s, v, value, now, ret }) => <tr key={s.t}><td><a href={link(s.t)}><b>{s.t}</b></a><small>{s.name}</small></td><td className="opt"><Spark t={s.t} v={v} /></td><td><Price v={v} /></td><td className="opt num">{usd(entryPrice(s.t))}</td><td className={'num ' + tone(ret)}>{pct(ret)}</td><td className="opt num">{usd(value, 0)}</td><td className="num">{now.toFixed(1)}%</td></tr>)}</tbody></table></div>
         ) : (
-          <div className="cards">{rows.map(({ s, v, now, ret }) => <a key={s.t} href={link(s.t)}><span><b>{s.t}</b><small>{s.name}</small></span><Spark t={s.t} price={v.price} w={200} h={52} /><span className="row"><Price v={v} /><span className={'num ' + tone(ret)}>{pct(ret)}</span></span><small>{now.toFixed(1)}% of portfolio{s.tier === 'Speculative' ? ', speculative' : ''}</small></a>)}</div>
+          <div className="cards">{rows.map(({ s, v, now, ret }) => <a key={s.t} href={link(s.t)}><span><b>{s.t}</b><small>{s.name}</small></span><Spark t={s.t} v={v} w={200} h={52} /><span className="row"><Price v={v} /><span className={'num ' + tone(ret)}>{pct(ret)}</span></span><small>{now.toFixed(1)}% of portfolio{s.tier === 'Speculative' ? ', speculative' : ''}</small></a>)}</div>
         )}
       </section>
     </>

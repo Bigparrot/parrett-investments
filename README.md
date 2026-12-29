@@ -1,6 +1,6 @@
 # Parrett Investments
 
-React + Vite site with Vercel API routes in `api/` (`quotes`, `stock`, `news`, `analyze`, `health`). API keys stay on the server.
+React + Vite site with Vercel API routes in `api/` (`quotes`, `stock`, `news`, `today`, `analyze`, `health`). API keys stay on the server.
 
 - `npm install`, then `npm run demo` to see it with simulated price movement and no keys.
 - `npm run build` makes the live site. Without keys it shows the last saved closing prices.
@@ -23,6 +23,8 @@ Vercel is connected to this repository and deploys `main` to https://parrett-inv
 
 ## What updates by itself
 - Headlines: `/api/news`, from Finnhub, refreshed about every 30 minutes.
+- Market brief, general news and earnings dates: `/api/today`, refreshed about every 30 minutes. Groq writes the brief from live prices and the headlines shown beside it.
+- The portfolio chart against the S&P 500 appears by itself after five trading days.
 - Closing prices: `.github/workflows/save-closes.yml` runs after each US trading day, adds the day to `src/data/closes.json` and redeploys the site. It reads the public site, so GitHub needs no API key. Runs are listed under Actions on GitHub, where "Save closing prices" can also be started by hand after 4:05 PM New York time. A day that is missed is left out of the charts.
 - The model portfolio is always measured from the December 28, 2026 close.
 

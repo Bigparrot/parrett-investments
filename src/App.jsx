@@ -7,6 +7,7 @@ import { Markets } from './markets.jsx';
 import { Analyst } from './analyst.jsx';
 import { Stock } from './stock.jsx';
 import { Valuation } from './valuation.jsx';
+import { TodayProvider } from './today.jsx';
 import { useNews } from './news.jsx';
 import { INDEXES, MARKET_SECTORS } from './data/symbols.js';
 import { link, fromHash } from './directory.js';
@@ -45,7 +46,7 @@ export default function App() {
   }, [route]);
   const Page = PAGES.find((p) => p[0] === route.page)[2];
   return (
-    <>
+    <TodayProvider>
       <Tape q={q} />
       <header>
         <a className="brand" href="#home">Parrett Investments</a>
@@ -58,6 +59,6 @@ export default function App() {
         <div><b>Parrett Investments</b><p>Independent research by {PROFILE.name}. For education only. Nothing here is investment advice or an offer to buy or sell. The model portfolio is hypothetical and holds no real money.</p></div>
         <p>{MODE_TEXT[mode]}.</p>
       </footer>
-    </>
+    </TodayProvider>
   );
 }

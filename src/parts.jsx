@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CLOSES, DATES, SINCE, LAST_DAY } from './data/closes.js';
+import { RANGES, MONTH, series } from './data/closes.js';
 import { STOCKS, SECTORS, GROUPS } from './data/stocks.js';
 import { MARKET_SECTORS } from './data/symbols.js';
 import { search, useDirectory, link, resolve } from './directory.js';
@@ -10,12 +10,12 @@ export function Price({ v, d }) {
 }
 export const Change = ({ v }) => { const c = (v.price / v.prev - 1) * 100; return <span className={'num ' + tone(c)}>{pct(c)}</span>; };
 
-export function Spark({ t, price, w = 104, h = 32 }) {
-  const a = [...CLOSES[t].slice(-30), price], lo = Math.min(...a), hi = Math.max(...a);
+export function Spark({ t, v, w = 104, h = 32 }) {
+  const a = series(t, v, MONTH).y, price = a.at(-1), lo = Math.min(...a), hi = Math.max(...a);
   const pts = a.map((y, i) => `${((i / (a.length - 1)) * (w - 4) + 2).toFixed(1)},${(h - 3 - ((y - lo) / (hi - lo || 1)) * (h - 6)).toFixed(1)}`);
   const up = price >= a[0];
   return (
-    <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${t} over the last 30 sessions: ${up ? 'up' : 'down'}`}>
+    <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${t} over the past month: ${up ? 'up' : 'down'}`}>
       <polyline points={pts.join(' ')} fill="none" stroke={up ? 'var(--up)' : 'var(--down)'} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
@@ -26,34 +26,40 @@ const SETS = {
   picks: { label: 'Model portfolio', first: 'META', items: STOCKS.map((s) => ({ t: s.t, name: s.name, color: SECTORS[s.sector].color })) },
 };
 
-// Closing prices indexed to the first day shown, for the market's sectors or the model portfolio.
-export function CoverageChart() {
-  const [set, setSet] = useState('market');
+export function Ranges({ n, set }) {
+  return <div className="seg" role="group" aria-label="Time range">{RANGES.map(([l, k]) => <button key={k} aria-pressed={n === k} onClick={() => set(k)}>{l}</button>)}</div>;
+}
+export const rangeName = (n) => RANGES.find((r) => r[1] === n)[2];
+
+// Prices indexed to the start of the range, for the market's sectors or the model portfolio.
+export function CoverageChart({ q }) {
+  const [set, setSet] = useState('market'), [n, setN] = useState(MONTH);
   const [sel, setSel] = useState('SPY');
   const items = SETS[set].items;
   const [hover, setHover] = useState(null);
   const [ref, w] = useWidth();
   const h = w < 560 ? 280 : 380, L = 46, R = 62, T = 16, B = 30;
-  const idx = (t) => CLOSES[t].map((c) => (c / CLOSES[t][0] - 1) * 100);
-  const all = items.map((s) => ({ s, y: idx(s.t) }));
-  const flat = all.flatMap((a) => a.y), lo = Math.floor(Math.min(...flat) / 10) * 10, hi = Math.ceil(Math.max(...flat) / 10) * 10 || 5;
-  const X = (i) => L + (i / (DATES.length - 1)) * (w - L - R), Y = (v) => T + ((hi - v) / (hi - lo)) * (h - T - B);
+  const all = items.map((s) => { const p = series(s.t, q[s.t], n); return { s, p: p.y, days: p.days, y: p.y.map((c) => (c / p.y[0] - 1) * 100) }; });
+  const flat = all.flatMap((a) => a.y), span = Math.max(...flat) - Math.min(...flat), step = span > 30 ? 10 : span > 12 ? 5 : 2;
+  const lo = Math.floor(Math.min(...flat) / step) * step, hi = Math.ceil(Math.max(...flat) / step) * step || step;
+  const cur = all.find((a) => a.s.t === sel), color = cur.s.color, end = cur.y.length - 1;
+  const X = (i) => L + (i / end) * (w - L - R), Y = (v) => T + ((hi - v) / (hi - lo)) * (h - T - B);
   const path = (y) => y.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
-  const cur = all.find((a) => a.s.t === sel), color = cur.s.color;
-  const i = hover ?? DATES.length - 1;
-  const ticks = []; for (let v = lo; v <= hi; v += 10) ticks.push(v);
-  const xt = [0, 1, 2, 3].map((k) => Math.round((k / 3) * (DATES.length - 1)));
+  const i = Math.min(hover ?? end, end);
+  const ticks = []; for (let v = lo; v <= hi; v += step) ticks.push(v);
+  const xt = [0, 1, 2, 3].map((k) => Math.round((k / 3) * end));
   return (
     <figure className="cov">
       <figcaption>
-        <div><h2>Price change since {SINCE}</h2><p>Closing prices through {LAST_DAY}. Sectors are shown by the fund that tracks each one.</p></div>
-        <div className="seg" role="group" aria-label="What to chart">{Object.entries(SETS).map(([k, v]) => <button key={k} aria-pressed={set === k} onClick={() => { setSet(k); setSel(v.first); }}>{v.label}</button>)}</div>
-        <p className="read"><b style={{ color }}>{cur.s.name}</b> <span>{DATES[i]}</span> <b className="num">{usd(CLOSES[sel][i])}</b> <b className={'num ' + tone(cur.y[i])}>{pct(cur.y[i], 1)}</b></p>
+        <div><h2 className="big">The {rangeName(n)}, compared</h2><p>{set === 'market' ? 'Each sector is shown by the fund that tracks it.' : 'Every stock in the model portfolio.'}</p></div>
+        <div className="acts"><Ranges n={n} set={setN} />
+        <div className="seg" role="group" aria-label="What to chart">{Object.entries(SETS).map(([k, v]) => <button key={k} aria-pressed={set === k} onClick={() => { setSet(k); setSel(v.first); }}>{v.label}</button>)}</div></div>
+        <p className="read"><b style={{ color }}>{cur.s.name}</b> <span>{cur.days[i]}</span> <b className="num">{usd(cur.p[i])}</b> <b className={'num ' + tone(cur.y[i])}>{pct(cur.y[i], 1)}</b></p>
       </figcaption>
-      <div ref={ref} className="plot" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(DATES.length - 1, Math.round(((e.clientX - r.left - L) / (w - L - R)) * (DATES.length - 1))))); }} onPointerLeave={() => setHover(null)}>
-        {w > 0 && <svg width={w} height={h} role="img" aria-label={`Line chart of ${items.length} lines since ${SINCE}. ${cur.s.name} is ${pct(cur.y.at(-1), 1)}.`}>
+      <div ref={ref} className="plot" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(end, Math.round(((e.clientX - r.left - L) / (w - L - R)) * end)))); }} onPointerLeave={() => setHover(null)}>
+        {w > 0 && <svg width={w} height={h} role="img" aria-label={`Line chart of ${items.length} lines over the ${rangeName(n)}. ${cur.s.name} is ${pct(cur.y.at(-1), 1)}.`}>
           {ticks.map((v) => <g key={v}><line x1={L} x2={w - R} y1={Y(v)} y2={Y(v)} stroke="var(--line)" strokeWidth={v ? 1 : 2} /><text x={L - 8} y={Y(v) + 4} textAnchor="end">{v > 0 ? '+' : v < 0 ? '−' : ''}{Math.abs(v)}%</text></g>)}
-          {xt.map((k) => <text key={k} x={X(k)} y={h - 8} textAnchor={k === 0 ? 'start' : 'middle'}>{DATES[k]}</text>)}
+          {xt.map((k) => <text key={k} x={X(k)} y={h - 8} textAnchor={k === 0 ? 'start' : 'middle'}>{cur.days[k]}</text>)}
           {all.filter((a) => a.s.t !== sel).map((a) => <path key={a.s.t} d={path(a.y)} fill="none" stroke="#3a4d59" strokeWidth="1.2" />)}
           <path d={path(cur.y)} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" />
           {hover != null && <line x1={X(i)} x2={X(i)} y1={T} y2={h - B} stroke="var(--mute)" strokeDasharray="3 4" />}

@@ -25,7 +25,7 @@ export const NOTES = [
     thesis: 'NVIDIA sells the chips, networking and software as one system, so customers buy a working AI data center rather than a part. That makes it hard to replace even when a rival chip is cheaper.',
     latest: 'Fiscal Q3 2027 revenue was $115.8 billion, up 103% from a year earlier. Data center was $107.6 billion of that. The company guided to about $130 billion for the next quarter.',
     bull: ['Guidance still points to growth quarter over quarter at very large scale.', 'Guidance assumes no data center compute sales to China, so any reopening would be extra.', 'Software and networking keep customers inside the same system.'],
-    bear: ['About 93% of sales come from one segment, so a pause in AI budgets hits everything.', 'Gross margin is guided down to 71% to 72%, from 74.8%.', 'Its largest customers are designing their own chips.'],
+    bear: ['Founder Jensen Huang resigned as CEO in November. The CFO is running the company until a permanent CEO is named.', 'About 93% of sales come from one segment, so a pause in AI budgets hits everything.', 'Gross margin is guided down to 71% to 72%, from 74.8%.', 'Its largest customers are designing their own chips.'],
     watch: 'Capital spending plans from Microsoft, Meta and the other large cloud companies.',
     src: 'https://www.jonpeddie.com/news/nvidia-third-quarter-revenue-doubles-to-115-8-billion/' }),
   S('MSFT', 'Microsoft', 'technology', 0, {
@@ -169,7 +169,7 @@ export const NOTES = [
     thesis: 'Caterpillar sells the equipment behind construction, mining and backup power. Data centers have become a strong new customer for its engines and generators, on top of its traditional business.',
     latest: 'Q3 2026 sales and revenues were $20.7 billion, up 17%. Operating margin rose to 20.4% from 17.3%. The company described its backlog as a record.',
     bull: ['Most of the growth came from selling more, not from higher prices.', 'Margins rose along with sales.', 'Parts and service bring in money for years after each sale.'],
-    bear: ['Construction and mining are cyclical, and orders can fall quickly.', 'Part of the growth now depends on data center spending.', 'Tariffs can raise its costs.'],
+    bear: ['The shares have lost more than 40% since their June high as investors question AI spending.', 'Construction and mining are cyclical, and orders can fall quickly.', 'Part of the growth now depends on data center spending.', 'Tariffs can raise its costs.'],
     watch: 'Orders and backlog in the power business.',
     src: 'https://www.caterpillar.com/en/news/corporate-press-releases/h/3q26-results-caterpillar-inc.html' }),
   S('NEE', 'NextEra Energy', 'utilities', 7, {
