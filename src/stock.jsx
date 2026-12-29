@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ALL, LAST_DAY, MONTH, series } from './data/closes.js';
-import { PORTFOLIO, SECTORS, byTicker } from './data/stocks.js';
-import { DEMO, SHARES, entryPrice, usd, pct, tone, session, useWidth } from './market.js';
+import { SECTORS, byTicker } from './data/stocks.js';
+import { holding } from './data/portfolio.js';
+import { START_LABEL, position } from './ledger.js';
+import { compareLink } from './compare.jsx';
+import { previewLink } from './earnings.jsx';
+import { DEMO, usd, pct, tone, session, useWidth } from './market.js';
 import { useDirectory, SIZES, fromHash, link, briefLink, valueLink } from './directory.js';
 import { askApi, Facts } from './analyst.jsx';
 import { NewsList } from './news.jsx';
@@ -68,6 +72,8 @@ function Range({ label, lo, hi, price }) {
   return <div className="range"><p>{label}</p><i><b style={{ left: at + '%' }} /></i><p className="row num"><span>{usd(lo)}</span><span>{usd(hi)}</span></p></div>;
 }
 
+const ownText = (r, t) => <p>{r.entry ? <>The model portfolio holds {usd(r.value, 0)} of {t}, or {r.now.toFixed(1)}%, at an average price of {usd(r.entry)}. It is <span className={'num ' + tone(r.ret)}>{pct(r.ret)}</span> since then.</> : <>The model portfolio buys {usd(r.value, 0)} of {t}, or {r.h.weight}%, at the {START_LABEL} close.</>}</p>;
+
 export function Stock({ q, sub }) {
   const ticker = fromHash(sub), note = byTicker[ticker], { dir } = useDirectory(), known = dir?.map.get(ticker);
   const { facts, err } = useFacts(ticker), next = useToday().earnings?.find((e) => e.ticker === ticker);
@@ -78,7 +84,7 @@ export function Stock({ q, sub }) {
   const name = note?.name || known?.name || facts?.name || ticker;
   const v = q[ticker]?.live || !facts ? q[ticker] : { live: true, price: facts.price, prev: facts.prevClose, n: 0 };
   const missing = !facts && /^(No price|Enter)/.test(err);
-  const held = note?.weight > 0 && v, value = held && SHARES[ticker] * v.price, ret = held && (v.price / entryPrice(ticker) - 1) * 100;
+  const own = position(q, ticker), fund = holding[ticker] && !note;
   return (
     <>
       <section className="band">
@@ -87,17 +93,18 @@ export function Stock({ q, sub }) {
             <p className="small">{known ? [known.kind === 'Stock' ? '' : known.kind, known.sector, known.industry, SIZES[known.size] && SIZES[known.size] + ' size company', known.ex].filter(Boolean).join(', ') : note ? SECTORS[note.sector].name : ''}</p></div>
           {v && <p className="now"><b><Price v={v} /></b> <Change v={v} /> <span>{!v.live ? 'at the ' + LAST_DAY + ' close' : session(q).word === 'Today' ? 'today' : 'at the last close'}</span></p>}
         </div>
-        {next && <p>Next earnings report expected <b>{fullDay(next.date)}</b>{next.when && `, ${next.when}`}.</p>}
+        {next && <p>Next earnings report expected <b>{fullDay(next.date)}</b>{next.when && `, ${next.when}`}. <a href={previewLink(ticker)}>Read the preview</a></p>}
         {facts && <Facts f={facts} brief />}
         {err && <p className="empty" role="alert">{missing ? `${err} Check the ticker and try again.` : 'Key figures are busy right now. This will try again shortly.'}</p>}
-        {!missing && <p className="acts"><a className="btn" href={briefLink(ticker)}>Write an AI brief</a><a className="btn alt" href={valueLink(ticker)}>Value this stock</a></p>}
+        {!missing && <p className="acts"><a className="btn" href={briefLink(ticker)}>Write an AI brief</a><a className="btn alt" href={valueLink(ticker)}>Value this stock</a><a className="btn alt" href={compareLink(ticker)}>Compare</a></p>}
         {ALL[ticker] ? <PriceChart key={ticker} t={ticker} name={name} v={v} /> : facts && <div className="ranges">
           <Range label="Where the price sits in today's range" lo={facts.dayLow} hi={facts.dayHigh} price={facts.price} />
           <Range label="Where the price sits in its 52-week range" lo={facts.low52} hi={facts.high52} price={facts.price} />
           <p className="small">Daily price charts are available for the {Object.keys(ALL).length} stocks and funds this site follows.</p></div>}
       </section>
+      {fund && own && <section className="band panel"><h2 className="big">Role in the portfolio</h2><p className="thesis">{holding[ticker].role}.</p>{ownText(own, ticker)}<p><a href="#portfolio">See the whole portfolio</a></p></section>}
       {note && <section className="band panel"><h2 className="big">Research note</h2>
-        {held && <p>The model portfolio holds {usd(value, 0)} of {ticker}, bought at {usd(entryPrice(ticker))} on {PORTFOLIO.inception}. It is <span className={'num ' + tone(ret)}>{pct(ret)}</span> since then.</p>}
+{own && ownText(own, ticker)}
         <div className="notebody"><NoteBody s={note} /></div></section>}
       {!missing && <section className="band"><h2 className="big">Recent headlines</h2><NewsList key={ticker} ticker={ticker} name={name} /><p className="small">Headlines come from Finnhub and open on the publisher's site.</p></section>}
       <section className="band panel">{look}</section>

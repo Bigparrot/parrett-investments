@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ALL, LAST_DAY, entryPrice } from './data/closes.js';
-export { entryPrice };
-import { STOCKS, PORTFOLIO } from './data/stocks.js';
+import { ALL, LAST_DAY } from './data/closes.js';
+import { STOCKS } from './data/stocks.js';
 import { SYMBOLS, MARKET } from './data/symbols.js';
 
 export const DEMO = import.meta.env.MODE === 'demo';
@@ -80,9 +79,6 @@ export const MODE_TEXT = {
   close: 'Showing ' + LAST_DAY + ' closing prices',
 };
 
-export const SHARES = Object.fromEntries(STOCKS.map((s) => [s.t, (PORTFOLIO.start * s.weight) / 100 / entryPrice(s.t)]));
-export const previousValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].prev, 0);
-export const totalValue = (q) => STOCKS.reduce((n, s) => n + SHARES[s.t] * q[s.t].price, 0);
 
 export const usd = (n, d = 2) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d });
 export const pct = (n, d = 2) => { const s = Math.abs(n).toFixed(d); return (+s === 0 ? '' : n > 0 ? '+' : '−') + s + '%'; };

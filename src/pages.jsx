@@ -1,28 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { link, valueLink } from './directory.js';
-import { STOCKS, NOTES, WATCHLIST, GROUPS, SECTORS, POSTS, PORTFOLIO, PROFILE, byTicker } from './data/stocks.js';
-import { SHARES, entryPrice, totalValue, previousValue, session, usd, pct, tone, DEMO, MODE_TEXT } from './market.js';
+import { STOCKS, NOTES, WATCHLIST, GROUPS, SECTORS, POSTS, PROFILE, byTicker } from './data/stocks.js';
+import { session, DEMO } from './market.js';
+import { Figures, Mix } from './portfolio.jsx';
+import { FUNDS } from './data/portfolio.js';
+import { START_LABEL } from './ledger.js';
 import { MarketBoard } from './markets.jsx';
 import { Stamp, Movers, TodayNews, Earnings } from './today.jsx';
-import { PortfolioChart } from './track.jsx';
-import { Price, Change, Spark, CoverageChart, Select, Allocation, Lookup } from './parts.jsx';
+import { Price, Change, Spark, CoverageChart, Select, Lookup } from './parts.jsx';
 
 const Draft = ({ s }) => (s === 'Draft' ? <span className="draft">Draft</span> : null);
 const sectorOptions = [['all', 'All sectors'], ...Object.entries(SECTORS).map(([k, s]) => [k, s.name])];
 const tierOptions = [['all', 'All notes'], ['Core', 'Core only'], ['Speculative', 'Speculative only'], ['Watchlist', 'Watchlist only']];
-
-// Today first, then the result since the start next to the S&P 500 over the same days.
-function PortfolioFigures({ q }) {
-  const total = totalValue(q), day = (total / previousValue(q) - 1) * 100, ret = (total / PORTFOLIO.start - 1) * 100, spy = (q.SPY.price / entryPrice('SPY') - 1) * 100;
-  return (
-    <div className="figs">
-      <p><b className="num">{usd(total, 0)}</b> Value now</p>
-      <p><b className={'num ' + tone(day)}>{pct(day)}</b> {session(q).word}</p>
-      <p><b className={'num ' + tone(ret)}>{pct(ret)}</b> Since the start</p>
-      <p><b className={'num ' + tone(spy)}>{pct(spy)}</b> S&amp;P 500 since the start</p>
-    </div>
-  );
-}
 
 export function Home({ q }) {
   const [find, setFind] = useState('');
@@ -42,13 +31,15 @@ export function Home({ q }) {
       <section className="band panel rise"><CoverageChart q={q} /></section>
       <section className="band rise">
         <div className="split"><h2 className="big">Model portfolio</h2><a href="#portfolio">See every position</a></div>
-        <PortfolioFigures q={q} />
-        <Allocation />
+        <Figures q={q} />
+        <Mix />
       </section>
       <Earnings />
       <section className="band rise">
-        <h2 className="big">Stocks in the model portfolio</h2>
-        <div className="secs">{Object.entries(GROUPS).map(([k, s]) => (
+        <h2 className="big">What the model portfolio holds</h2>
+        <div className="secs">
+          <div><h3><i style={{ background: '#7fb4e6' }} />Funds</h3><p>The core, spread across thousands of stocks and bonds.</p>
+            <ul>{FUNDS.map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><Spark t={x.t} v={q[x.t]} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>{Object.entries(GROUPS).map(([k, s]) => (
           <div key={k}><h3><i style={{ background: s.color }} />{s.name}</h3><p>{s.view}</p>
             <ul>{STOCKS.filter((x) => SECTORS[x.sector].group === k).map((x) => <li key={x.t}><a href={link(x.t)}><b>{x.t}</b><Spark t={x.t} v={q[x.t]} w={72} h={26} /><Price v={q[x.t]} /><Change v={q[x.t]} /></a></li>)}</ul></div>))}
           <div><h3>Watchlist</h3><p>Written up, but not in the model portfolio.</p><p className="wl">{WATCHLIST.map((x) => <a key={x.t} href={link(x.t)}>{x.t}</a>)}</p></div></div>
@@ -109,7 +100,7 @@ export function Research({ q, sub }) {
   return (
     <section className="band">
       <h1>Research library</h1>
-      <p className="intro">Written notes on the 14 stocks in the model portfolio and 9 on the watchlist. For anything else, use the <a href="#analyst">AI Analyst</a>.</p>
+      <p className="intro">Written notes on the {STOCKS.length} individual stocks in the model portfolio and {WATCHLIST.length} on the watchlist. For anything else, use the <a href="#analyst">AI Analyst</a>.</p>
       <div className="tools">
         <label className="sel" htmlFor="find"><span>Search</span><input id="find" type="search" placeholder="Ticker or company" value={find} onChange={(e) => setFind(e.target.value)} /></label>
         <Select id="r-sector" label="Sector" value={sector} onChange={setSector} options={sectorOptions} />
@@ -119,37 +110,6 @@ export function Research({ q, sub }) {
       {list.map((s) => <Note key={s.t} s={s} v={q[s.t]} open={open.has(s.t)} onToggle={() => toggle(s.t)} />)}
       {!list.length && <p className="empty">No written note matches. The <a href="#analyst">AI Analyst</a> can look up any other US stock or fund.</p>}
     </section>
-  );
-}
-
-export function Portfolio({ q, mode }) {
-  const [sector, setSector] = useState('all'), [sort, setSort] = useState('weight'), [view, setView] = useState('table');
-  const total = totalValue(q);
-  const rows = STOCKS.filter((s) => sector === 'all' || s.sector === sector).map((s) => { const v = q[s.t], value = SHARES[s.t] * v.price; return { s, v, value, now: (value / total) * 100, ret: (v.price / entryPrice(s.t) - 1) * 100 }; })
-    .sort((a, b) => (sort === 'name' ? a.s.t.localeCompare(b.s.t) : sort === 'ret' ? b.ret - a.ret : b.s.weight - a.s.weight));
-  return (
-    <>
-      <section className="band">
-        <h1>Model portfolio</h1>
-        <PortfolioFigures q={q} />
-        <PortfolioChart q={q} />
-        <Allocation />
-        <p className="small">The portfolio starts at the {PORTFOLIO.inception} close, with no earlier results claimed. It is hypothetical and leaves out dividends, taxes and trading costs. {MODE_TEXT[mode]}.</p>
-      </section>
-      <section className="band panel">
-        <div className="tools">
-          <Select id="p-sector" label="Sector" value={sector} onChange={setSector} options={sectorOptions} />
-          <Select id="p-sort" label="Sort by" value={sort} onChange={setSort} options={[['weight', 'Largest first'], ['ret', 'Best return first'], ['name', 'Ticker']]} />
-          <div className="seg" role="group" aria-label="View">{[['table', 'Table'], ['cards', 'Cards']].map(([k, l]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}</div>
-        </div>
-        {view === 'table' ? (
-          <div className="scroll"><table><thead><tr><th>Stock</th><th className="opt">Past month</th><th>Price</th><th className="opt">Entry</th><th>Return</th><th className="opt">Value</th><th>Weight</th></tr></thead>
-            <tbody>{rows.map(({ s, v, value, now, ret }) => <tr key={s.t}><td><a href={link(s.t)}><b>{s.t}</b></a><small>{s.name}</small></td><td className="opt"><Spark t={s.t} v={v} /></td><td><Price v={v} /></td><td className="opt num">{usd(entryPrice(s.t))}</td><td className={'num ' + tone(ret)}>{pct(ret)}</td><td className="opt num">{usd(value, 0)}</td><td className="num">{now.toFixed(1)}%</td></tr>)}</tbody></table></div>
-        ) : (
-          <div className="cards">{rows.map(({ s, v, now, ret }) => <a key={s.t} href={link(s.t)}><span><b>{s.t}</b><small>{s.name}</small></span><Spark t={s.t} v={v} w={200} h={52} /><span className="row"><Price v={v} /><span className={'num ' + tone(ret)}>{pct(ret)}</span></span><small>{now.toFixed(1)}% of portfolio{s.tier === 'Speculative' ? ', speculative' : ''}</small></a>)}</div>
-        )}
-      </section>
-    </>
   );
 }
 
@@ -172,9 +132,9 @@ export function About() {
           <p className="thesis">I am a finance student in my senior year. I built Parrett Investments to do the work of an equity analyst in public, where anyone can check it.</p>
           <p>Each note gives a reason to own a stock, a reason not to, and the one thing I am watching. The model portfolio records what happened after I wrote it.</p>
           <h2>How it works</h2>
-          <ul><li>Company figures come from published results, and each note links to its source.</li><li>The portfolio is hypothetical, starts at $100,000 and is measured from December 28, 2026.</li><li>The AI Analyst writes briefs from market data and recent headlines. It is kept separate from the research notes.</li></ul>
+          <ul><li>Company figures come from published results, and each note links to its source.</li><li>The portfolio is hypothetical, starts at $100,000 and is measured from the {START_LABEL} close.</li><li>The AI Analyst writes briefs from market data and recent headlines. It is kept separate from the research notes.</li></ul>
         </div>
-        <dl><dt>Certification</dt><dd>Bloomberg Market Concepts</dd><dt>Focus</dt><dd>The whole US market, with a model portfolio across all 11 sectors</dd><dt>Approach</dt><dd>Long-term, buy and hold</dd>
+        <dl><dt>Certification</dt><dd>Bloomberg Market Concepts</dd><dt>Focus</dt><dd>The whole US market, with a model portfolio built around index funds</dd><dt>Approach</dt><dd>Long-term, with low-cost funds at the core</dd>
           {blanks.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={v ? '' : 'blank'}>{v ? (k === 'LinkedIn' ? <a href={v}>{v}</a> : k === 'Email' ? <a href={'mailto:' + v}>{v}</a> : v) : 'To be added'}</dd></div>)}</dl>
       </div>
     </section>

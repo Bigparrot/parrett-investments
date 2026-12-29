@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { RANGES, MONTH, series } from './data/closes.js';
-import { STOCKS, SECTORS, GROUPS } from './data/stocks.js';
+import { HOLDINGS, SLEEVES } from './data/portfolio.js';
 import { MARKET_SECTORS } from './data/symbols.js';
-import { search, useDirectory, link, resolve } from './directory.js';
+import { search, useDirectory, resolve } from './directory.js';
 import { usd, pct, tone, useWidth } from './market.js';
 
 export function Price({ v, d }) {
@@ -23,7 +23,7 @@ export function Spark({ t, v, w = 104, h = 32 }) {
 
 const SETS = {
   market: { label: 'Market sectors', first: 'SPY', items: [['SPY', 'S&P 500'], ...MARKET_SECTORS].map(([t, name]) => ({ t, name, color: t === 'SPY' ? '#e9eff1' : '#7fb4e6' })) },
-  picks: { label: 'Model portfolio', first: 'META', items: STOCKS.map((s) => ({ t: s.t, name: s.name, color: SECTORS[s.sector].color })) },
+  picks: { label: 'Model portfolio', first: 'VTI', items: HOLDINGS.map((h) => ({ t: h.t, name: h.name, color: SLEEVES[h.sleeve].color })) },
 };
 
 export function Ranges({ n, set }) {
@@ -51,7 +51,7 @@ export function CoverageChart({ q }) {
   return (
     <figure className="cov">
       <figcaption>
-        <div><h2 className="big">The {rangeName(n)}, compared</h2><p>{set === 'market' ? 'Each sector is shown by the fund that tracks it.' : 'Every stock in the model portfolio.'}</p></div>
+        <div><h2 className="big">The {rangeName(n)}, compared</h2><p>{set === 'market' ? 'Each sector is shown by the fund that tracks it.' : 'Every holding in the model portfolio.'}</p></div>
         <div className="acts"><Ranges n={n} set={setN} />
         <div className="seg" role="group" aria-label="What to chart">{Object.entries(SETS).map(([k, v]) => <button key={k} aria-pressed={set === k} onClick={() => { setSet(k); setSel(v.first); }}>{v.label}</button>)}</div></div>
         <p className="read"><b style={{ color }}>{cur.s.name}</b> <span>{cur.days[i]}</span> <b className="num">{usd(cur.p[i])}</b> <b className={'num ' + tone(cur.y[i])}>{pct(cur.y[i], 1)}</b></p>
@@ -76,20 +76,6 @@ export function CoverageChart({ q }) {
 
 export function Select({ id, label, value, onChange, options }) {
   return <label className="sel" htmlFor={id}><span>{label}</span><select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>;
-}
-
-export function Allocation() {
-  const sums = Object.entries(GROUPS).map(([k, s]) => ({ k, ...s, w: STOCKS.filter((x) => SECTORS[x.sector].group === k).reduce((n, x) => n + x.weight, 0) }));
-  return (
-    <div className="alloc">
-      {sums.map((s) => (
-        <div key={s.k} style={{ flexGrow: s.w, flexBasis: 0 }}>
-          <div className="blocks">{STOCKS.filter((x) => SECTORS[x.sector].group === s.k).sort((a, b) => b.weight - a.weight).map((x) => <a key={x.t} href={link(x.t)} title={`${x.name}, ${x.weight}%`} aria-label={`${x.name}, ${x.weight}%`} style={{ flexGrow: x.weight, background: s.color }}><span>{x.t}</span></a>)}</div>
-          <p><b>{s.w}%</b> {s.name}</p>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 // Finds any US-listed stock or fund by ticker or name.

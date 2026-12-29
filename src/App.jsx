@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import { STOCKS, PROFILE } from './data/stocks.js';
+import { PROFILE } from './data/stocks.js';
+import { HOLDINGS } from './data/portfolio.js';
 import { useMarket, useClock, MODE_TEXT } from './market.js';
 import { Price, Change } from './parts.jsx';
-import { Home, Research, Portfolio, Macro, About } from './pages.jsx';
+import { Home, Research, Macro, About } from './pages.jsx';
+import { Portfolio } from './portfolio.jsx';
+import { Compare } from './compare.jsx';
+import { EarningsPage } from './earnings.jsx';
 import { Markets } from './markets.jsx';
 import { Analyst } from './analyst.jsx';
 import { Stock } from './stock.jsx';
@@ -12,7 +16,7 @@ import { useNews } from './news.jsx';
 import { INDEXES, MARKET_SECTORS } from './data/symbols.js';
 import { link, fromHash } from './directory.js';
 
-const PAGES = [['home', 'Home', Home], ['markets', 'Markets', Markets], ['research', 'Research', Research], ['portfolio', 'Portfolio', Portfolio], ['analyst', 'AI Analyst', Analyst], ['valuation', 'Valuation', Valuation], ['macro', 'Macro', Macro], ['about', 'About', About], ['stock', '', Stock]];
+const PAGES = [['home', 'Home', Home], ['markets', 'Markets', Markets], ['research', 'Research', Research], ['portfolio', 'Portfolio', Portfolio], ['earnings', 'Earnings', EarningsPage], ['analyst', 'AI Analyst', Analyst], ['compare', 'Compare', Compare], ['valuation', 'Valuation', Valuation], ['macro', 'Macro', Macro], ['about', 'About', About], ['stock', '', Stock]];
 const parse = () => { const [page, ...rest] = location.hash.slice(1).split('-'); return PAGES.some((p) => p[0] === page) ? { page, sub: rest.join('-') } : { page: 'home', sub: '' }; };
 
 function Clock() {
@@ -20,7 +24,7 @@ function Clock() {
   return <span className={'clock ' + (open ? 'open' : '')}><i />{open ? 'Market open' : 'Market closed'} <span className="num">{time} ET</span></span>;
 }
 
-const TAPE = [...INDEXES, ...MARKET_SECTORS, ...STOCKS.map((s) => [s.t, s.t])];
+const TAPE = [...INDEXES, ...MARKET_SECTORS, ...HOLDINGS.map((h) => [h.t, h.t])];
 function Tape({ q }) {
   const run = (hide) => <div className="run" aria-hidden={hide || undefined}>{TAPE.map(([t, l]) => <a key={t} href={link(t)} tabIndex={hide ? -1 : undefined}><b>{l}</b> <Price v={q[t]} /> <Change v={q[t]} /></a>)}</div>;
   return <div className="tape" aria-label="Market and portfolio prices">{run(false)}{run(true)}</div>;
@@ -37,11 +41,11 @@ export default function App() {
   const [route, setRoute] = useState(parse);
   const { q, mode } = useMarket();
   useEffect(() => {
-    const f = () => { const r = parse(); setRoute(r); if (!r.sub || r.page === 'stock') scrollTo(0, 0); };
+    const f = () => { const r = parse(); setRoute(r); if (!r.sub || r.page === 'stock' || r.page === 'earnings') scrollTo(0, 0); };
     addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
   }, []);
   useEffect(() => {
-    const p = PAGES.find((x) => x[0] === route.page), t = ['stock', 'analyst', 'valuation'].includes(route.page) && fromHash(route.sub);
+    const p = PAGES.find((x) => x[0] === route.page), t = ['stock', 'analyst', 'valuation', 'earnings'].includes(route.page) && fromHash(route.sub);
     document.title = [t, route.page !== 'home' && p[1], 'Parrett Investments'].filter(Boolean).join(' | ');
   }, [route]);
   const Page = PAGES.find((p) => p[0] === route.page)[2];

@@ -1,5 +1,5 @@
 // Every research note lives here. Edit the words, then change status to 'Published'.
-// weight is the percent of the model portfolio at inception; all weights add up to 100.
+// weight is the percent of the model portfolio. Funds are in portfolio.js, and everything together adds up to 100.
 // Notes with weight 0 are on the watchlist: written up, but not in the portfolio.
 export const GROUPS = {
   tech: { name: 'Technology and communication', color: '#7fb4e6', view: 'AI demand is still strong. The open question is how long customers can keep raising their budgets.' },
@@ -20,7 +20,7 @@ export const SECTORS = {
 const S = (t, name, sector, weight, o) => ({ t, name, sector, weight, tier: weight ? 'Core' : 'Watchlist', status: 'Draft', date: 'Dec 29, 2026', ...o });
 
 export const NOTES = [
-  S('NVDA', 'NVIDIA', 'technology', 12, {
+  S('NVDA', 'NVIDIA', 'technology', 4, {
     line: 'The supplier most AI data centers are built around.',
     thesis: 'NVIDIA sells the chips, networking and software as one system, so customers buy a working AI data center rather than a part. That makes it hard to replace even when a rival chip is cheaper.',
     latest: 'Fiscal Q3 2027 revenue was $115.8 billion, up 103% from a year earlier. Data center was $107.6 billion of that. The company guided to about $130 billion for the next quarter.',
@@ -36,7 +36,7 @@ export const NOTES = [
     bear: ['Quarterly capital spending was $45.2 billion and is expected to pass $50 billion.', 'Heavy spending lowers free cash flow before the revenue arrives.', 'Delayed data center capacity can hold back growth.'],
     watch: 'Whether Azure delivers the 49% to 50% growth guided for next quarter.',
     src: 'https://www.zacks.com/stock/news/3018768/microsoft-q1-earnings-beat-estimates-as-cloud-accelerates' }),
-  S('META', 'Meta Platforms', 'communication', 8, {
+  S('META', 'Meta Platforms', 'communication', 3, {
     line: 'An advertising business paying for a very large AI bet.',
     thesis: 'Better AI makes Meta’s ads more effective right away, so part of the spending pays for itself inside the current business. New AI products would come on top of that.',
     latest: 'Q3 2026 revenue was $64.6 billion, up 26%. Operating margin fell to 20% from 40%, mostly because of a $9.9 billion legal charge.',
@@ -68,7 +68,7 @@ export const NOTES = [
     bear: ['It depends on the same AI budgets as the chip stocks.', 'Larger industrial companies are chasing the same demand.', 'Fast expansion raises the chance of delivery problems.'],
     watch: 'Whether order growth stays ahead of sales growth.',
     src: 'https://www.sec.gov/Archives/edgar/data/0001674101/000162828026067707/q32026exhibit991vrt10282026.htm' }),
-  S('CCJ', 'Cameco', 'energy', 8, {
+  S('CCJ', 'Cameco', 'energy', 2, {
     line: 'Uranium supply plus a stake in reactor builder Westinghouse.',
     thesis: 'Reactors need fuel for decades, and new mines take years to open. Cameco has producing mines and a share of Westinghouse, so it earns from both fuel and new reactors.',
     latest: 'Q3 2026 revenue was $619 million, up 1%. Gross profit fell 28% and Westinghouse contributed less than a year earlier. Results are in Canadian dollars.',
@@ -92,7 +92,7 @@ export const NOTES = [
     bear: ['Earnings follow the oil price, which it does not control.', 'Production slipped to 3.98 million barrels a day from 4.09 million.', 'Long-term demand for oil is uncertain.'],
     watch: 'Free cash flow compared with the dividend and buybacks.',
     src: 'https://boereport.com/2026/10/30/chevron-reports-third-quarter-2026-results/' }),
-  S('LLY', 'Eli Lilly', 'healthcare', 9, {
+  S('LLY', 'Eli Lilly', 'healthcare', 3, {
     line: 'The leader in obesity and diabetes drugs.',
     thesis: 'Lilly has the strongest set of weight-loss and diabetes drugs, plus a pill and a next-generation drug behind them. The market is still early because most eligible patients are untreated.',
     latest: 'Q3 2026 revenue was $24.4 billion, up 39%. Volume rose 53% while prices fell 15%. 2026 revenue guidance was raised to $91 to $92 billion.',
@@ -124,7 +124,7 @@ export const NOTES = [
     bear: ['Prolia and Xgeva are losing sales quickly.', 'MariTide would arrive after two strong competitors.', 'The FDA has asked for Tavneos to be withdrawn, which Amgen contests.'],
     watch: 'MariTide Phase 3 results.',
     src: 'https://investors.amgen.com/news-releases/news-release-details/amgen-reports-third-quarter-2026-financial-results' }),
-  S('IONQ', 'IonQ', 'technology', 4, {
+  S('IONQ', 'IonQ', 'technology', 1, {
     tier: 'Speculative', line: 'Quantum computing with real revenue and large losses.',
     thesis: 'If quantum computers become useful for business, an early company with cash and customers could be worth many times more. If that takes too long, shareholders pay for the wait.',
     latest: 'Q3 2026 revenue was $173.8 million, up 336%, with nearly half from its SkyWater chip foundry business. The operating loss was $433 million. Full-year guidance was raised to $505 to $515 million.',
@@ -132,7 +132,7 @@ export const NOTES = [
     bear: ['The operating loss is more than twice its revenue.', 'Quarterly net income came from a non-cash accounting gain.', 'New share sales dilute existing holders.'],
     watch: 'Platform revenue without acquisitions.',
     src: 'https://quantumcomputingreport.com/ionq-announces-record-q3-2026-revenues-of-173-8m-and-raises-fy-2026-guidance-to-over-505m-as-backlog-reaches-1-2b/' }),
-  S('OKLO', 'Oklo', 'energy', 3, {
+  S('OKLO', 'Oklo', 'energy', 1, {
     tier: 'Speculative', line: 'Small nuclear reactors that are not running yet.',
     thesis: 'Oklo wants to build small reactors and sell the power directly to data centers. Demand is clear. What is unproven is whether it can license and build them on time.',
     latest: 'The first Aurora plant is now expected in 2028 or 2029, later than the earlier 2028 target. Cash and securities were $3.1 billion at the end of Q3 2026.',
@@ -140,7 +140,7 @@ export const NOTES = [
     bear: ['The first plant has already slipped.', 'Its Virginia grid application was withdrawn by the operator.', 'The Meta agreement in Ohio does not commit anyone to build.'],
     watch: 'Federal safety approval for the first Aurora plant.',
     src: 'https://finviz.com/news/418461/oklo-narrows-its-loss-against-expectations-but-an-aurora-slip-and-pjm-setback-overshadow-construction-progress' }),
-  S('DFTX', 'Definium Therapeutics', 'healthcare', 4, {
+  S('DFTX', 'Definium Therapeutics', 'healthcare', 1, {
     tier: 'Speculative', line: 'Formerly MindMed (MNMD). One drug, near the finish line.',
     thesis: 'Definium is developing DT120, an LSD-based treatment for anxiety and depression. The trials have worked so far. The remaining steps are approval, insurance coverage and clinics able to give it.',
     latest: 'All three Phase 3 trials reported in 2026 met their main goals. The company plans to file for FDA approval in the first half of 2027 and had $1.05 billion of cash at the end of Q3.',
@@ -148,7 +148,7 @@ export const NOTES = [
     bear: ['The company depends on a single drug.', 'The FDA could still say no or ask for more data.', 'Supervised dosing could slow use even after approval.'],
     watch: 'The FDA filing, planned for the first half of 2027.',
     src: 'https://quartr.com/events/definium-therapeutics-inc-dftx-q3-2026_ojsypbob' }),
-  S('AMZN', 'Amazon', 'discretionary', 10, {
+  S('AMZN', 'Amazon', 'discretionary', 3, {
     line: 'A cloud business, an ad business and a store in one company.',
     thesis: 'Amazon’s cloud and advertising units earn far more on each dollar of sales than its stores do. As they grow, the whole company becomes more profitable, even if shopping grows slowly.',
     latest: 'Q3 2026 net sales were $201.9 billion, up 12%. AWS grew 39% to $46.0 billion. Operating margin was 13.9%, which the company calls its highest ever.',
@@ -156,7 +156,7 @@ export const NOTES = [
     bear: ['Capital spending is about $220 billion in 2026.', 'Free cash flow over the past year was negative $42.4 billion.', 'A pause in AI demand would leave it with expensive data centers.'],
     watch: 'When free cash flow turns positive again.',
     src: 'https://aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report' }),
-  S('JPM', 'JPMorgan Chase', 'financials', 9, {
+  S('JPM', 'JPMorgan Chase', 'financials', 3, {
     line: 'The largest US bank, earning high returns.',
     thesis: 'JPMorgan’s size lets it spend more on technology than rivals and still earn more on its capital. It lends, trades, advises and manages money, so weakness in one area is often covered by another.',
     latest: 'Q3 2026 net income was $15.3 billion, up 6%. Managed revenue rose 8% to $50.9 billion. Return on tangible equity was 20%.',
@@ -164,7 +164,7 @@ export const NOTES = [
     bear: ['Expenses grew 12%, faster than revenue.', 'Higher rates also raise the risk that borrowers fall behind.', 'The share price is about 10% below its mid-November level.'],
     watch: '2027 spending, which the bank puts near $114 billion.',
     src: 'https://quartr.com/events/jpmorgan-chase-co-jpm-q3-2026_3sEN2nAS' }),
-  S('CAT', 'Caterpillar', 'industrials', 7, {
+  S('CAT', 'Caterpillar', 'industrials', 2, {
     line: 'Heavy machines, plus generators for data centers.',
     thesis: 'Caterpillar sells the equipment behind construction, mining and backup power. Data centers have become a strong new customer for its engines and generators, on top of its traditional business.',
     latest: 'Q3 2026 sales and revenues were $20.7 billion, up 17%. Operating margin rose to 20.4% from 17.3%. The company described its backlog as a record.',
@@ -172,7 +172,7 @@ export const NOTES = [
     bear: ['The shares have lost more than 40% since their June high as investors question AI spending.', 'Construction and mining are cyclical, and orders can fall quickly.', 'Part of the growth now depends on data center spending.', 'Tariffs can raise its costs.'],
     watch: 'Orders and backlog in the power business.',
     src: 'https://www.caterpillar.com/en/news/corporate-press-releases/h/3q26-results-caterpillar-inc.html' }),
-  S('NEE', 'NextEra Energy', 'utilities', 7, {
+  S('NEE', 'NextEra Energy', 'utilities', 2, {
     line: 'A Florida utility with a large clean energy builder.',
     thesis: 'NextEra pairs a steady regulated utility with a business that builds solar, wind and battery projects. Rising power demand helps both sides.',
     latest: 'Q3 2026 adjusted earnings were $1.24 a share, up 9.7%. The company is aiming for the high end of its $3.92 to $4.02 guide for 2026.',
@@ -180,7 +180,7 @@ export const NOTES = [
     bear: ['The Dominion deal still needs approvals and is not due to close until late 2027.', 'It borrows heavily to build, so higher rates raise its costs.', 'Changes in energy policy could slow new projects.'],
     watch: 'Regulators’ decisions on the Dominion deal.',
     src: 'https://quartr.com/events/nextera-energy-inc-nee-q3-2026_3gZXav4T' }),
-  S('PLD', 'Prologis', 'realestate', 7, {
+  S('PLD', 'Prologis', 'realestate', 1, {
     line: 'Warehouses close to where people live.',
     thesis: 'Prologis owns warehouses that are hard to replace because land near big cities is scarce. Many older leases are below today’s rents, so income rises as they renew.',
     latest: 'Q3 2026 core funds from operations were $1.60 a share, up from $1.49. Occupancy ended the quarter at 95.6%. Rents on new leases were 38% higher on average than on the old ones.',
@@ -188,7 +188,7 @@ export const NOTES = [
     bear: ['Higher rates weigh on property values and borrowing costs.', 'A trade or consumer slowdown would reduce warehouse demand.', 'The boost from old leases shrinks as they are renewed.'],
     watch: 'Occupancy and the size of rent increases.',
     src: 'https://www.morningstar.com/news/pr-newswire/20261015sf72669/prologis-reports-third-quarter-2026-results' }),
-  S('LIN', 'Linde', 'materials', 6, {
+  S('LIN', 'Linde', 'materials', 2, {
     line: 'Industrial gases that factories and hospitals cannot do without.',
     thesis: 'Linde supplies gases such as oxygen, nitrogen and hydrogen, often on long contracts with plants built next to the customer. That makes its earnings steady even when the economy is not.',
     latest: 'Q3 2026 sales were $9.4 billion, up 9%. Adjusted earnings were $4.59 a share, up 9%. Adjusted operating margin was 29.4%.',
@@ -196,7 +196,7 @@ export const NOTES = [
     bear: ['Volume grew only 2%, so growth leans on price.', 'Reported earnings fell 11% after items the adjusted figure leaves out.', 'Weak factory activity would slow it further.'],
     watch: 'Volume growth without help from price.',
     src: 'https://www.sec.gov/Archives/edgar/data/0001707925/000165495426009199/lin_ex991.htm' }),
-  S('PG', 'Procter & Gamble', 'staples', 6, {
+  S('PG', 'Procter & Gamble', 'staples', 2, {
     line: 'Everyday brands that steady the portfolio.',
     thesis: 'People keep buying detergent, diapers and razors in a recession. P&G is here to hold up when the faster-growing holdings fall, not to lead when they rise.',
     latest: 'Fiscal Q1 2027 net sales were $23.3 billion, up 4%, with organic growth also 4%. Core earnings were $2.00 a share, up 1%.',
@@ -214,12 +214,12 @@ export const byTicker = Object.fromEntries(NOTES.map((s) => [s.t, s]));
 export const POSTS = [
   { id: 'fed', date: 'Dec 29, 2026', title: 'The Fed raised rates in December. What that means for this portfolio', status: 'Draft',
     body: ['On December 9 the Federal Reserve raised its target rate by a quarter point, to a range of 4% to 4.25%. The vote was 12 to 0. Its statement said inflation remains elevated.',
-      'Higher rates reduce the value today of profits that are many years away. That matters most for IonQ, Oklo and Definium, which is one reason the three together are held to 11% of the portfolio.',
+      'Higher rates reduce the value today of profits that are many years away. That matters most for IonQ, Oklo and Definium, which is one reason the three together are held to 3% of the portfolio.',
       'It matters less for companies with large profits now, such as Amazon and Procter & Gamble. Banks such as JPMorgan can even earn more on their loans. The S&P 500 was up 8.4% for the year at the December 28 close.'],
     src: [['Federal Reserve statement', 'https://federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm'], ['Index closes', 'https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-214251417.html']] },
   { id: 'capex', date: 'Dec 29, 2026', title: 'AI spending reaches further into this portfolio than it looks', status: 'Draft',
     body: ['Amazon expects about $220 billion of capital spending in 2026, and Meta expects $135 to $145 billion. Much of that pays for data centers, and part of it becomes revenue for NVIDIA.',
-      'The link does not stop at chips. Caterpillar sells generators to data centers, and the case for Cameco and Oklo leans on the power they need. Together with NVIDIA, those holdings are 30% of the portfolio.',
+      'The link does not stop at chips. Caterpillar sells generators to data centers, and the case for Cameco and Oklo leans on the power they need. Together with NVIDIA, those holdings are 9% of the portfolio, and the index funds own some of them too.',
       'The thing to watch is whether the buyers keep raising their budgets, because the suppliers will feel any change within a quarter or two.'],
     src: [['Amazon results', 'https://aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report'], ['Meta results', 'https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx']] },
   { id: 'glp1', date: 'Dec 29, 2026', title: 'Obesity drugs are getting cheaper, and Lilly is still growing', status: 'Draft',
@@ -240,8 +240,6 @@ export const HEADLINES = [
   ['NEE', 'NextEra’s project backlog reaches 36.7 gigawatts'],
   ['IONQ', 'IonQ contracted future revenue reaches $1.2 billion'],
 ];
-
-export const PORTFOLIO = { start: 100000, inception: 'Dec 28, 2026' };
 
 // Fill these in before launch. Empty values are left off the live site.
 export const PROFILE = { name: 'Bryce Parrett', linkedin: '', email: '', school: '' };

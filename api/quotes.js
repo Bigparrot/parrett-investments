@@ -1,12 +1,12 @@
 // GET /api/quotes?group=main|slow -> { quotes: { NVDA: { price, prevClose, time } } }
-// "main" is the index funds and model portfolio, "slow" is the sector funds and watchlist. Other tickers use /api/stock.
+// "main" is the index funds and most of the model portfolio, "slow" is the sector, bond and gold funds and the watchlist. Other tickers use /api/stock.
 // Finnhub's free plan allows about 60 calls a minute, so symbols go out in small batches and the
 // answer is cached for every visitor: 3 minutes for main, 10 minutes for slow.
 import { finnhub, finnhubKey } from './_finnhub.js';
 import { read, save } from './_store.js';
-import { INDEXES, MARKET_SECTORS, PICKS, WATCH } from '../src/data/symbols.js';
+import { INDEXES, MARKET_SECTORS, FUND_TICKERS, PICKS, WATCH } from '../src/data/symbols.js';
 
-const GROUPS = { main: [[...INDEXES.map((x) => x[0]), ...PICKS], 180], slow: [[...MARKET_SECTORS.map((x) => x[0]), ...WATCH], 600] };
+const GROUPS = { main: [[...INDEXES.map((x) => x[0]), ...FUND_TICKERS.slice(0, 3), ...PICKS], 180], slow: [[...MARKET_SECTORS.map((x) => x[0]), ...FUND_TICKERS.slice(3), ...WATCH], 600] };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default async function handler(req, res) {
